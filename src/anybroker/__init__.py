@@ -8,6 +8,7 @@ from .errors import (
     DisconnectedError,
     DuplicateOrderError,
     NotFoundError,
+    PersistenceError,
     RejectedError,
     ThrottledError,
     TransportError,
@@ -20,7 +21,7 @@ from .registry import available, open_venue
 from .spec import OrderSpec
 from .venue import Capabilities, Submission, Venue
 
-__version__ = '0.1.1'
+__version__ = '0.2.0'
 
 __all__ = [
     'open_venue',
@@ -46,6 +47,7 @@ __all__ = [
     'ThrottledError',
     'RejectedError',
     'TransportError',
+    'PersistenceError',
     'WrongDestinationError',
     'DuplicateOrderError',
     'UnresolvedOrderError',

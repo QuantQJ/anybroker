@@ -483,11 +483,9 @@ class AlpacaVenue(Venue):
                 venue=self.name,
                 ambiguous=True,
             )
-        if type(exc).__name__ == 'APIError':
-            return RejectedError(
-                'Alpaca refused the request: %s' % detail, venue=self.name
-            )
-        return TransportError('%s: %s' % (type(exc).__name__, detail), venue=self.name)
+        return TransportError(
+            '%s: %s' % (type(exc).__name__, detail), venue=self.name, ambiguous=True
+        )
 
 
 def _order_of(raw, venue) -> Order:

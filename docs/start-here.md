@@ -29,9 +29,10 @@ pinned Tradovate dependency when you install its `tradovate` extra.
 Run commands in your terminal from the cloned repository, not inside Python's
 `>>>` prompt. You can close a Python prompt with `exit()`.
 
-The offline examples need no broker account or credentials. The connected example
-is specifically for Tradovate demo, including in anybroker. Other adapters have
-[API examples](api-reference.md), but do not yet have equivalent beginner walkthroughs.
+The offline examples need no broker account or credentials. The original connected example
+is specifically for Tradovate demo. Version 0.2.0 also includes an
+[Alpaca paper walkthrough](alpaca-paper.md), with account reads, submission, status
+and cancellation. IBKR and crypto currently have [API examples](api-reference.md).
 
 ## What the words mean
 

@@ -366,7 +366,7 @@ class TradovateVenue(Venue):
         try:
             import tradovate_client.errors as E
         except ImportError:
-            return TransportError(str(exc), venue=self.name)
+            return TransportError(str(exc), venue=self.name, ambiguous=True)
         if isinstance(exc, getattr(E, 'AuthError', ())):
             return AuthError(
                 'Tradovate rejected the credentials', venue=self.name, detail=str(exc)
@@ -398,7 +398,9 @@ class TradovateVenue(Venue):
             return TransportError(
                 str(exc), venue=self.name, ambiguous=getattr(exc, 'ambiguous', False)
             )
-        return TransportError('%s: %s' % (type(exc).__name__, exc), venue=self.name)
+        return TransportError(
+            '%s: %s' % (type(exc).__name__, exc), venue=self.name, ambiguous=True
+        )
 
 
 #: Tradovate reports an order's fate in ``failureReason`` on an HTTP 200, and

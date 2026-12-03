@@ -7,6 +7,7 @@ __all__ = [
     'UnsupportedError',
     'NotFoundError',
     'TransportError',
+    'PersistenceError',
     'AuthError',
     'ThrottledError',
     'RejectedError',
@@ -142,9 +143,9 @@ class TransportError(BrokerError):
         self.ambiguous = ambiguous
 
 
-#: How to install a venue's SDK. These libraries are distributed through
-#: GitHub and are not on PyPI, so a bare ``pip install anybroker[...]`` would
-#: not resolve -- the hint has to carry the repository.
-INSTALL_HINT = (
-    'pip install "anybroker[%s] @ git+https://github.com/QuantQJ/anybroker.git"'
-)
+class PersistenceError(TransportError):
+    """Order state could not be persisted; reopen and reconcile before new orders."""
+
+
+#: Install the optional SDK for a published package.
+INSTALL_HINT = 'pip install "anybroker[%s]"'

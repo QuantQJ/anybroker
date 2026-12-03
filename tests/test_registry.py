@@ -113,7 +113,7 @@ def test_a_missing_driver_is_reported_with_how_to_get_it(monkeypatch):
 # `pip install "anybroker[ibkr]"` is advice that cannot work.
 
 
-def test_every_install_hint_names_the_repository(monkeypatch):
+def test_every_install_hint_uses_the_published_package(monkeypatch):
     """Every hint, not just the ones this machine happens to need.
 
     Read from the live environment, this asserted nothing at all on a
@@ -143,7 +143,8 @@ def test_every_install_hint_names_the_repository(monkeypatch):
     for hint in hints:
         if 'pip install' not in hint:
             continue  # the "not actually ccxt" diagnostic
-        assert 'github.com/QuantQJ/anybroker' in hint, hint
+        assert 'pip install "anybroker[' in hint, hint
+        assert 'git+' not in hint, hint
 
 
 def test_a_module_called_ccxt_that_is_not_ccxt_does_not_crash(monkeypatch):

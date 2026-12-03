@@ -37,6 +37,7 @@ from ..errors import (
     ConfigError,
     DisconnectedError,
     NotFoundError,
+    PersistenceError,
     RejectedError,
     TransportError,
     UnsupportedError,
@@ -385,8 +386,13 @@ class IbkrVenue(Venue):
             tmp = self.state_path.with_suffix('.tmp')
             tmp.write_text(json.dumps(payload, indent=1))
             tmp.replace(self.state_path)
-        except OSError:
-            pass  # state is a convenience; never fail a trade over it
+        except OSError as exc:
+            self._persistence_failed = True
+            raise PersistenceError(
+                'IBKR state could not be saved; reconcile before new orders',
+                ambiguous=True,
+                venue=self.name,
+            ) from exc
 
     def _load_state(self) -> None:
         """Restore what a previous process knew. IB still gets the final say.
@@ -399,8 +405,14 @@ class IbkrVenue(Venue):
             return
         try:
             payload = json.loads(self.state_path.read_text())
-        except (OSError, ValueError):
+        except FileNotFoundError:
             return
+        except (OSError, ValueError) as exc:
+            raise PersistenceError(
+                'IBKR state could not be read; restore it before trading',
+                ambiguous=True,
+                venue=self.name,
+            ) from exc
         if payload.get('env') and payload['env'] != self.env.value:
             return
         for raw in payload.get('brackets') or []:
@@ -699,31 +711,12 @@ class IbkrVenue(Venue):
             raise self._submit_error(exc) from exc
 
     def _submit_error(self, exc) -> TransportError:
-        """Decide whether a failed submission is ambiguous or merely refused.
-
-        It matters: an ambiguous one locks the key until someone reads the
-        broker's state, while a clean refusal leaves the caller free to try
-        again. Calling everything ambiguous would make a typo in a symbol as
-        obstructive as a half-sent order.
-
-        Connection-shaped failures, and anything that left the socket down,
-        are ambiguous. A bad argument is not -- it never reached IB.
-        """
-        connection_shaped = isinstance(
-            exc, (TimeoutError, ConnectionError, OSError, EOFError)
-        )
-        if connection_shaped or not self.is_connected:
-            return TransportError(
-                'IB submission failed: %s -- this order may or may not have '
-                'been accepted. Read order and position state before sending '
-                'anything else.' % exc,
-                venue=self.name,
-                ambiguous=True,
-            )
+        """Once inside placeOrder, exception type cannot prove nothing was sent."""
         return TransportError(
-            'IB refused the submission before it was sent: %s' % exc,
+            'IB submission failed: %s -- outcome unknown; reconcile before resending'
+            % exc,
             venue=self.name,
-            ambiguous=False,
+            ambiguous=True,
         )
 
     def cancel(self, order_id) -> Any:

@@ -7,14 +7,18 @@ on -- ``place``, ``flatten``, ``get_position``, ``list_positions``,
 
 from __future__ import annotations
 
+import json
+import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
 from .enums import Env, OrderType, Side
 from .errors import (
+    BrokerError,
     ConfigError,
     DuplicateOrderError,
     NotFoundError,
+    PersistenceError,
     TransportError,
     UnresolvedOrderError,
     UnsupportedError,
@@ -76,7 +80,7 @@ class Submission:
 
     @property
     def is_unresolved(self) -> bool:
-        return self.state == 'unresolved'
+        return self.state in ('unresolved', 'in_flight')
 
 
 @dataclass(frozen=True)
@@ -164,6 +168,9 @@ class Venue:
         self.env = Env(env)
         self.capabilities.require_env(self.env, self.name)
         self._submissions: dict[str, Submission] = {}
+        self._submission_store = None
+        self._persistence_failed = False
+        self._persistence_account: str | None = None
 
     # ── lifecycle ───────────────────────────────────────────────────────────
     def connect(self) -> Venue:
@@ -240,49 +247,162 @@ class Venue:
         Tradday rules already do.
         """
         spec.validate()
+        if self._persistence_failed:
+            raise PersistenceError(
+                'registry failed; reopen and reconcile before submitting',
+                ambiguous=True,
+            )
+        if self._submission_store is not None:
+            if allow_duplicate:
+                raise ConfigError(
+                    'persistent submissions require a new client_order_id for a new intent'
+                )
+            self._verify_persistence_account()
         key = spec.idempotency_key
         if not allow_duplicate:
             existing = self._check_duplicate(spec)
             if existing is not None:
                 return existing
         submission = self._record_in_flight(spec)
-        # Written down *before* the request goes out. A process killed between
-        # the send and the reply is the exact case this record exists for, so
-        # persisting afterwards loses precisely the window it is meant to
-        # cover. An in-flight record that turns out never to have been sent is
-        # cleared on a clean failure, which is the cheap direction to be wrong
-        # in.
-        self._persist_submissions()
+        if self._submission_store is not None and not self._storage_call(
+            self._submission_store.claim, submission, ambiguous=False
+        ):
+            self._restore_submissions()
+            existing = self._check_duplicate(spec)
+            if existing is None:
+                raise UnresolvedOrderError(
+                    'registry changed concurrently; reconcile before submitting',
+                    key=key,
+                )
+            return existing
+        self._persist_submission(key, ambiguous=False)
         try:
             order = self._place(spec)
         except TransportError as exc:
-            if getattr(exc, 'ambiguous', False):
+            if exc.ambiguous:
                 submission.state = 'unresolved'
                 submission.detail = str(exc)
             else:
                 self._submissions.pop(key, None)
-            # Persist on the failure path above all. An unresolved submission
-            # is the one piece of state that must survive a restart, because
-            # the order may be working -- saving only on success loses exactly
-            # the case that matters.
-            self._persist_submissions()
+            self._persist_submission(key, ambiguous=exc.ambiguous)
             raise
-        except Exception:
+        except BrokerError:
             self._submissions.pop(key, None)
-            self._persist_submissions()
+            self._persist_submission(key, ambiguous=False)
             raise
+        except Exception as exc:
+            if self._submission_store is None:
+                self._submissions.pop(key, None)
+                self._persist_submission(key, ambiguous=True)
+                raise
+            submission.state = 'unresolved'
+            self._persist_submission(key, ambiguous=True)
+            raise TransportError(
+                'unexpected submission failure; reconcile before resending',
+                ambiguous=True,
+            ) from exc
         submission.state = 'submitted'
+        submission.symbol = str(getattr(order, 'symbol', '') or submission.symbol)
         submission.order_id = str(getattr(order, 'id', '') or '')
         submission.order = order
-        self._persist_submissions()
+        self._persist_submission(key, ambiguous=True)
         return order
 
-    def _persist_submissions(self) -> None:
-        """Hook for a venue that writes its submissions down. Default: nothing.
+    def enable_persistence(self, path) -> Venue:
+        """Enable a local registry before placing any orders. Reads the account.
 
-        Called on every transition -- submitted, unresolved, dropped, resolved
-        and forgotten -- so no reachable state was never saved.
+        Native adapters only: CCXT does not supply a stable account identity here.
+        Restored intents remain unresolved until explicitly reconciled. Use one
+        active executor per account; pause it before reconciling or forgetting.
         """
+        from .persistence import SubmissionStore
+
+        if self._submission_store is not None or self._submissions:
+            raise ConfigError('enable persistence once, before submitting orders')
+        if self.name not in ('tradovate', 'alpaca', 'ibkr'):
+            raise UnsupportedError(
+                'persistent account identity is supported for native brokers only'
+            )
+        if getattr(self, 'state_path', None) is not None:
+            raise ConfigError(
+                'choose SQLite persistence or legacy IBKR state_path, not both'
+            )
+        account = str(self.get_account().id or '')
+        if not account:
+            raise ConfigError('broker did not return an account identity')
+        self._persistence_account = account
+        scope = json.dumps([self.name, self.env.value, account])
+        self._submission_store = self._storage_call(
+            SubmissionStore, path, scope, ambiguous=False
+        )
+        self._restore_submissions()
+        return self
+
+    def _verify_persistence_account(self):
+        if str(self.get_account().id) != self._persistence_account:
+            raise ConfigError('account changed; open a new venue and registry scope')
+
+    def _storage_call(self, operation, *args, ambiguous=True):
+        try:
+            return operation(*args)
+        except (OSError, sqlite3.Error) as exc:
+            self._persistence_failed = True
+            raise PersistenceError(
+                'submission registry unavailable; new orders are blocked',
+                ambiguous=ambiguous,
+            ) from exc
+
+    def _restore_submissions(self):
+        for raw in self._storage_call(self._submission_store.load):
+            raw['state'] = 'unresolved'
+            self._submissions[raw['key']] = Submission(
+                **raw, detail='restored; broker reconciliation required'
+            )
+
+    def _persist_submission(self, key, *, ambiguous=True):
+        try:
+            self._persist_submissions()
+        except PersistenceError as exc:
+            self._persistence_failed = True
+            exc.ambiguous = ambiguous
+            raise
+        if self._submission_store is not None:
+            item = self._submissions.get(key)
+            if item is None:
+                self._storage_call(
+                    self._submission_store.delete, key, ambiguous=ambiguous
+                )
+            else:
+                self._storage_call(
+                    self._submission_store.save, item, ambiguous=ambiguous
+                )
+
+    def _persist_submissions(self) -> None:
+        """Legacy adapter persistence hook; SQLite is handled by the base class."""
+
+    def reconcile(self, key, *, order_id=None) -> Submission:
+        """Read a known broker order before resolving; never infer rejection from absence."""
+        submission = self._submissions.get(key)
+        if submission is None:
+            raise NotFoundError('unknown submission', venue=self.name)
+        if self._submission_store is not None:
+            self._verify_persistence_account()
+        wanted = str(order_id or submission.order_id or '')
+        if not wanted:
+            raise ConfigError('find the broker order ID from orders and fills first')
+        order = self.get_order(wanted)
+        if order is None or str(order.id) != wanted:
+            raise NotFoundError('broker order not found; intent remains unresolved')
+        if order.symbol != submission.symbol:
+            raise ConfigError('broker order symbol does not match the intent')
+        if submission.key.startswith('fp:'):
+            if not submission.order_id or wanted != submission.order_id:
+                raise ConfigError(
+                    'fingerprinted intent needs its recorded broker order ID'
+                )
+        elif order.client_order_id != submission.key:
+            raise ConfigError('broker client_order_id does not match the intent')
+        return self.resolve(key, order_id=wanted)
 
     def _place(self, spec) -> Order:
         """Actually send it. Each venue implements this; callers use place()."""
@@ -296,6 +416,11 @@ class Venue:
         previous = self._submissions.get(key)
         if previous is None:
             return None
+        if (
+            self._submission_store is not None
+            and previous.fingerprint != spec.fingerprint
+        ):
+            raise ConfigError('client_order_id already belongs to a different intent')
         if previous.is_unresolved:
             raise UnresolvedOrderError(
                 'a previous submission of %s never got an answer from %s '
@@ -366,13 +491,13 @@ class Venue:
         submission.state = 'submitted'
         submission.order_id = str(order_id)
         submission.order = None
-        self._persist_submissions()
+        self._persist_submission(key)
         return submission
 
     def forget(self, key) -> None:
         """Drop a submission, having confirmed the venue never accepted it."""
         self._submissions.pop(key, None)
-        self._persist_submissions()
+        self._persist_submission(key)
 
     def cancel(self, order_id) -> Any:
         raise NotImplementedError

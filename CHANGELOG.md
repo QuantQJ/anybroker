@@ -1,12 +1,21 @@
 # Changelog
 
+## 0.2.0 — 2026-12-02
+
+- Add opt-in SQLite submission tracking for native brokers and explicit broker-order reconciliation.
+- Preserve unknown native SDK submission failures as ambiguous; block repeat intents after restart.
+- Fail visibly on IBKR state-file corruption and save errors instead of silently losing state.
+- Show specific local demo refusal messages without dumping broker response bodies.
+- Add an Alpaca paper-only account/order/status/cancel walkthrough with tests.
+- Use the published PyPI package in optional-driver installation hints.
+
 ## 0.1.1 — 2026-12-02
 
 - First PyPI release with free-project onboarding, offline examples and versioned documentation.
 - Includes reviewed uncertain-write handling and whole-contract validation.
 - Depend on tradovate-client 0.2.1 from PyPI instead of a Git URL.
 
-## Unreleased — execution correctness and public onboarding
+### Execution correctness and public onboarding included in 0.1.1
 
 - Update the pinned Tradovate client to include uncertain-write handling and futures quantity validation fixes.
 - Add real-client adapter regression tests proving uncertain submissions block a second send and fractional contracts never reach the transport.

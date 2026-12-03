@@ -64,3 +64,21 @@ Use statuses **PASS**, **FAIL**, or **NOT RUN** for each, with a short redacted
 observation. Keep this section pending until those observations exist.
 
 The local suite emits one existing `eventkit` deprecation warning about the absence of a current event loop. It does not fail the run; the IBKR dependency maintenance risk is documented in positioning.md.
+
+## Version 0.2.0 verification
+
+Version 0.2.0 includes the durable registry and Alpaca walkthrough.
+Local Python 3.12 verification: 499 tests passed; Ruff lint/format, mypy, isolated
+wheel/source builds, strict Twine checks and fresh wheel installation passed.
+Both offline examples and Alpaca CLI help ran outside the checkout with installed
+wheels. The existing eventkit event-loop deprecation warning remains.
+
+Real SQLite tests cover restart, process death after simulated send, competing
+claims, separate account/environment scopes, corrupt state and storage failure.
+Native adapter regressions cover an Alpaca post-send SDK exception and IBKR contract
+qualification. Independent review identified both integration gaps; they were
+reproduced, fixed and rechecked. No real broker order was placed.
+
+Scope limits: local disk, opt-in native-adapter persistence, one active executor per
+account, quiescent manual reconciliation, no migration from IBKR JSON state, no
+automatic matching of unknown broker IDs, and no distributed exactly-once guarantee.
