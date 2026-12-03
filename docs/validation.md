@@ -1,6 +1,6 @@
 # Validation status
 
-Assessment date: 2026-12-02. This document concerns public onboarding and execution correctness fixes;
+Assessment date: 2026-12-03. This document concerns public onboarding and execution correctness fixes;
 see the PR/commit containing this file for its exact source revision.
 
 ## Version 0.2.2 — Alpaca webhook account routing
@@ -12,9 +12,37 @@ network boundary. Matching accounts succeed; mismatches are refused; aliases sel
 the paper SDK mode; repeated entry alerts produce one simulated broker submission.
 
 The current full local suite passes **513 tests** on Python 3.12. The existing
-`eventkit` deprecation warning remains. Real-service account/trade validation is
-still **NOT RUN**. Package publication and CI are recorded in the release PR and
+`eventkit` deprecation warning remains. A real Tradovate demo account-read attempt on December 3 returned **AuthError**
+before account enumeration. Order lifecycle and actual-service recovery remain
+**NOT RUN**; see the dated record below. Package publication and CI are recorded in the release PR and
 GitHub Release; the artifact record below describes the earlier releases explicitly.
+
+## December 3, 2026 — published-package service check
+
+The fresh public-PyPI environment contained **anybroker 0.2.2** and
+**tradovate-client 0.2.2**. Dependency checks, offline preview, synthetic strategy,
+and CLI help passed. Both anybroker artifact SHA-256 hashes matched PyPI.
+[Main CI passed](https://github.com/QuantQJ/anybroker/actions/runs/47181489570).
+
+At 19:11:43 UTC, a read-only account-list attempt using an existing maintainer
+credential configuration and the explicit Tradovate **demo** environment returned
+`AuthError`. No account list was obtained and no order was submitted. The exception
+class alone does not establish whether credentials, account permissions, or another
+authentication requirement caused the refusal. No live endpoint was tested.
+
+| Check | Result |
+| --- | --- |
+| Fresh public-package install and offline checks | PASS |
+| Tradovate demo authentication/account enumeration | FAIL — AuthError |
+| anybroker account/position/order reads | NOT RUN — authentication prerequisite failed |
+| Demo submission, observed final status and cancellation | NOT RUN |
+| Actual-service disconnect/reconnect and persistent restart | NOT RUN |
+| Alpaca paper service validation | NOT RUN — recovered configuration targets live |
+
+The [redacted service result](https://github.com/QuantQJ/anybroker/releases/download/v0.2.2/demo-service-check.json)
+is attached to the release. This is a blocked real-service acceptance attempt,
+not a completed broker validation or evidence of a defect in order routing.
+A working demo login is required before continuing the remaining checks.
 
 ## Prior release verification
 
