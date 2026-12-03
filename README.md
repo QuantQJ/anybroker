@@ -1,5 +1,10 @@
 # anybroker
 
+[![PyPI](https://img.shields.io/pypi/v/anybroker)](https://pypi.org/project/anybroker/)
+[![CI](https://github.com/QuantQJ/anybroker/actions/workflows/ci.yml/badge.svg)](https://github.com/QuantQJ/anybroker/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+
 Use one Python order interface across Tradovate, IBKR, Alpaca and CCXT venues.
 
 **Developer preview.** Start offline, then validate in your own broker demo account.
@@ -116,3 +121,7 @@ through [GitHub Issues](https://github.com/QuantQJ/anybroker/issues), including 
 Python version, environment and a redacted traceback. Never include passwords, API
 secrets, access tokens or account-identifying logs. Account access and rejected trading
 permissions need the broker's support. No support response time is promised.
+
+Current [release verification](docs/validation.md), [request-limit guidance](docs/rate-limits.md), and [first-run feedback form](https://github.com/QuantQJ/anybroker/issues/new?template=first-run.yml).
+
+[Anyhook local-preview and paper routing guide](docs/anyhook-paper.md).

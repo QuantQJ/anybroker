@@ -128,9 +128,12 @@ shared secret, queues execution, and records events in SQLite. It uses the same
 venue API and submission registry. Journaling is not a guarantee of durable
 execution or deduplication across restarts.
 
+See the [anyhook local-preview and paper guide](anyhook-paper.md) for configuration,
+TLS, alert IDs, the two journals, and explicit persistence wiring.
+
 ## Release status and tests
 
-`v0.1.0` is a GitHub prerelease. Tests exercise simulated broker responses and SDK
+`0.2.1` is published on PyPI as a developer preview (Alpha). Tests exercise simulated broker responses and SDK
 request models. The maintainer reports live and paper trading with brokers and
 crypto exchanges used in these projects. Exact coverage and versions have not
 been recorded here; see [validation status](validation.md) for the distinction
