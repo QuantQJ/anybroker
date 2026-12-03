@@ -1,148 +1,93 @@
 # anybroker
 
-Python interface for orders, positions, accounts, and TradingView webhooks across
-IBKR, Tradovate, Alpaca, and CCXT venues.
+Use one Python order interface across Tradovate, IBKR, Alpaca and CCXT venues.
 
-## Install
+**Developer preview.** Start offline, then validate in your own broker demo account.
+The examples are educational. This is execution infrastructure; no profitable strategy,
+production-readiness certification, or performance advantage is established here.
 
-Python 3.10–3.13. Install the SDK for the venue you use:
+## Who this helps
 
-```sh
-pip install "anybroker[ibkr] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
-pip install "anybroker[tradovate] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
-pip install "anybroker[alpaca] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
-pip install "anybroker[crypto] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
-# All venue SDKs:
-pip install "anybroker[all] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
-```
+Python developers building their own trading tools who want to spend less time on
+broker integration. You still choose the strategy, data source, account permissions,
+and operating limits.
 
-The Tradovate extra installs `tradovate-client` from a pinned Git commit.
-`ib_insync` depends on `eventkit`, which does not import under Python 3.14.
+- Reuse `OrderSpec`, position and account interfaces across supported adapters.
+- Ask each adapter which order features it supports before using them.
+- Route TradingView alerts through the included `anyhook` command.
+- Surface duplicate and unresolved submissions so the application can reconcile them.
 
-## Read an account
+Choose [tradovate-client](https://github.com/QuantQJ/tradovate-client) when you only need Tradovate and want its full REST and streaming API.
 
-With IB Gateway running and API access enabled:
+## First run: no account or credentials
 
-```python
-from anybroker import Env, open_venue
-
-with open_venue("ibkr", Env.PAPER, client_id=7788, port=4002) as broker:
-    print(broker.get_account())
-    print(broker.list_positions())
-    print(broker.working_orders())
-```
-
-IBKR requires a `client_id` and `port`. Use a client ID that other sessions are
-not using. Gateway defaults are 4002 for paper and 4001 for live; TWS defaults
-are 7497 and 7496. Check your gateway configuration and account selection.
-
-Other venue constructors:
-
-```python
-tradovate = open_venue(
-    "tradovate", Env.PAPER, credential_path="/secure/key.json", account="DEMO1234"
-)
-alpaca = open_venue("alpaca", Env.PAPER, api_key="...", secret_key="...")
-exchange = open_venue("krakenfutures", Env.PAPER, api_key="...", secret="...")
-```
-
-`Env` is required. A CCXT venue without sandbox support raises
-`UnsupportedError` when asked for `Env.PAPER`.
-
-## Orders
-
-These calls submit orders when used with a connected broker:
-
-```python
-from anybroker import OrderSpec, OrderType, Side, TimeInForce
-
-spec = OrderSpec(
-    "AAPL",
-    Side.BUY,
-    1,
-    OrderType.LIMIT,
-    limit_price=200.0,
-    time_in_force=TimeInForce.DAY,
-    client_order_id="example-entry-001",
-)
-order = broker.place(spec)
-broker.cancel(order.id)
-```
-
-The API includes `market`, `limit`, `stop`, `stop_limit`, `trailing_stop`,
-`modify`, `cancel_all`, `flatten`, and `flatten_all`. Add `take_profit` and
-`stop_loss` to an `OrderSpec` for a bracket. Symbols, quantities, and prices must
-match the broker's requirements. Tradovate futures quantities are whole contracts.
-
-Check `broker.capabilities` for order types, brackets, modification, and paper
-support. CCXT capabilities come from the exchange's `has` table. Broker
-acceptance also depends on the instrument, account permissions, and market rules.
-
-## Venues
-
-| Venue | Driver | Connection |
-| --- | --- | --- |
-| `ibkr` | `ib_insync` | TWS or IB Gateway |
-| `tradovate` | `tradovate-client` | Tradovate REST API |
-| `alpaca` | `alpaca-py` | Alpaca trading API |
-| CCXT exchange ID | `ccxt` | Exchange API |
-
-`available()` reports installed drivers. CCXT also has an Interactive Brokers
-integration; anybroker's `ibkr` adapter uses the TWS/Gateway socket API.
-
-## Duplicate submissions and recovery
-
-`place()` tracks submissions using `client_order_id`, or a fingerprint of the
-order when no ID is provided. Repeating a working order returns its known order;
-repeating a finished order raises `DuplicateOrderError`. An ambiguous submission
-raises and leaves the key unresolved until `resolve()` or `forget()` is called.
-Check broker state before resolving it. Duplicate lookup may return cached state
-when the broker cannot be reached.
-
-`extra` fields are excluded from the fingerprint. Assign different
-`client_order_id` values when those fields change the intended order. The default
-registry is in memory; restarting a process loses that registry. IBKR supports
-`state_path` for persistence and restores submissions as unresolved.
-
-IBKR's `resync()` recovers bracket relationships from open orders;
-`unprotected_positions()` reports positions without a working stop. These
-checks report observed broker state and cannot guarantee future execution.
-
-Tradovate bulk operations select an account before writing and check each
-response for rejection. They stop at the first error. Earlier cancellations or
-liquidations may already have succeeded; bulk operations are not transactions.
-
-## TradingView webhooks
+Requires Git and Python 3.10–3.13. Python 3.12 is the documented walkthrough environment.
+Run these commands from a terminal:
 
 ```sh
-anyhook secret
-ANYHOOK_SECRET=... ANYHOOK_VENUE=tradovate ANYHOOK_ENV=paper anyhook serve
+git clone https://github.com/QuantQJ/anybroker.git
+cd anybroker
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+python examples/demo.py preview
+python examples/offline_strategy.py
 ```
 
-Configure the venue's credentials and account for the server process. Send JSON
-or text such as `buy 1 ABCZ6` to `/alert/<secret>`. The server authenticates the
-shared secret, queues execution, and records events in SQLite. It uses the same
-venue API and submission registry. Journaling is not a guarantee of durable
-execution or deduplication across restarts.
+Windows: create the environment with `py -3.12 -m venv .venv`, then activate it with
+`.venv\Scripts\Activate.ps1` in PowerShell. Subsequent `python` commands are the same.
 
-## Release status and tests
+`preview` prints JSON with `"mode": "offline"`, `"submitted": false`, and an order
+for the invented symbol `SYNTHETIC`. It does not authenticate or contact a broker.
+The strategy demo processes five invented prices: an assumed buy at 102, an assumed
+sell at 98, and a final position of zero. This deliberately unprofitable sequence
+shows signal → order → assumed fill → position transitions, without a returns claim.
 
-`v0.1.0` is a GitHub prerelease. Tests exercise simulated broker responses and SDK
-request models. This release has not been validated by placing orders in paper
-or live broker accounts. Passing tests do not establish that the library is
-bug-free.
+## Next: read a demo account, then try one demo order
+
+Follow the [step-by-step guide](docs/getting-started.md) for credentials, required
+API access, expected output, account selection, an explicit one-contract demo limit
+order, cancellation, and troubleshooting. All supplied broker commands are fixed to
+Tradovate demo/paper. They have no live switch.
+
+A demo limit order can fill immediately. Exiting a script does not cancel a working
+order or close a position. Cancellation requests are not proof that an order did not fill.
+
+## What is verified
+
+The automated suite uses simulated broker responses. New examples cover offline
+operation, invalid inputs, explicit submission confirmation, account filtering and
+synthetic strategy transitions. **Broker-demo and live execution have not been
+established by this onboarding work.** See [validation status](docs/validation.md)
+for the exact evidence and the remaining broker-demo procedure.
+
+Broker features differ. No unified market-data streaming, no Tradier or TradeStation adapter. The submission registry is in memory by default; a restart can lose deduplication state. The Tradovate dependency is pinned to an older client commit, so this adapter does not expose every feature of the latest standalone client.
+
+## Guides and reference
+
+- [Getting started and troubleshooting](docs/getting-started.md)
+- [Detailed API reference](docs/api-reference.md)
+- [Evidence and broker-demo validation](docs/validation.md)
+- [Who should use this, tradeoffs and alternatives](docs/positioning.md)
+- [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## Development
 
 ```sh
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 pytest -q
 ruff check .
 ruff format --check .
 mypy src --ignore-missing-imports
 ```
 
-CI runs tests on Python 3.10–3.13, lint, type checking, and package builds.
-Tradier, TradeStation, and market-data streaming are not implemented.
+For reproducibility, use a reviewed release tag or commit rather than tracking `main`
+in a deployed application. The clone walkthrough uses the current source and examples.
 
-## Licence
+## License and support
 
-MIT. Not affiliated with any broker or exchange.
+MIT. Not affiliated with any broker or exchange. Report reproducible software issues
+through [GitHub Issues](https://github.com/QuantQJ/anybroker/issues), including your version,
+Python version, environment and a redacted traceback. Never include passwords, API
+secrets, access tokens or account-identifying logs. Account access and rejected trading
+permissions need the broker's support. No support response time is promised.
