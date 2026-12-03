@@ -267,7 +267,7 @@ class Venue:
         if self._submission_store is not None and not self._storage_call(
             self._submission_store.claim, submission, ambiguous=False
         ):
-            self._restore_submissions()
+            self._restore_submissions(key=key)
             existing = self._check_duplicate(spec)
             if existing is None:
                 raise UnresolvedOrderError(
@@ -352,12 +352,21 @@ class Venue:
                 ambiguous=ambiguous,
             ) from exc
 
-    def _restore_submissions(self):
+    def _restore_submissions(self, *, key=None):
         for raw in self._storage_call(self._submission_store.load):
+            if key is not None and raw['key'] != key:
+                continue
             raw['state'] = 'unresolved'
             self._submissions[raw['key']] = Submission(
                 **raw, detail='restored; broker reconciliation required'
             )
+
+    def _persist_submission_symbol(self, spec, symbol):
+        """Commit the adapter's resolved symbol before its first broker write."""
+        if self._submission_store is not None:
+            submission = self._submissions[spec.idempotency_key]
+            submission.symbol = str(symbol)
+            self._persist_submission(submission.key, ambiguous=False)
 
     def _persist_submission(self, key, *, ambiguous=True):
         try:

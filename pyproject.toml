@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "anybroker"
-version = "0.2.0"
+version = "0.2.1"
 description = "Python interface for orders, positions, accounts, and TradingView webhooks across IBKR, Tradovate, Alpaca, and CCXT."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -45,9 +45,9 @@ dev = [
 
 [project.urls]
 Homepage = "https://github.com/QuantQJ/anybroker"
-Source = "https://github.com/QuantQJ/anybroker/tree/v0.2.0"
-Documentation = "https://github.com/QuantQJ/anybroker/blob/v0.2.0/docs/start-here.md"
-Changelog = "https://github.com/QuantQJ/anybroker/blob/v0.2.0/CHANGELOG.md"
+Source = "https://github.com/QuantQJ/anybroker/tree/v0.2.1"
+Documentation = "https://github.com/QuantQJ/anybroker/blob/v0.2.1/docs/start-here.md"
+Changelog = "https://github.com/QuantQJ/anybroker/blob/v0.2.1/CHANGELOG.md"
 Issues = "https://github.com/QuantQJ/anybroker/issues"
 
 [project.scripts]

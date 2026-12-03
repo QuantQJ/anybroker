@@ -1,6 +1,6 @@
 # Keep order intent across restarts
 
-This feature is available in anybroker 0.2.0 and is opt-in.
+Persistence is opt-in. Use anybroker 0.2.1 or later for the recovery fixes.
 Install this checkout with `python -m pip install -e ".[tradovate]"` to try it.
 
 Enable the registry before placing any orders:
@@ -56,6 +56,16 @@ broker.reconcile("my-strategy:2026-12-03:entry-1", order_id="BROKER_ORDER_ID")
 ```
 
 `reconcile` fetches that order and checks its ID, symbol and client order ID.
+Starting in 0.2.1, IBKR's resolved contract symbol and Alpaca's uppercase request
+symbol are committed before sending, so a crash before acknowledgment does not
+leave only the original alias on disk. A failed claim refreshes only the conflicting
+intent; it does not downgrade other acknowledged orders.
+
+Existing 0.2.0 records are not rewritten: an old ambiguous record containing an
+unqualified symbol may still require manual mapping with `resolve` after you
+verify the actual instrument, account and client order ID in broker records.
+Do not requalify an old futures root against today's contract to guess its identity.
+
 For a fingerprinted intent, it requires the broker ID recorded by the original
 submission. It never places or cancels an order. A missing order or a broker read
 error leaves the intent unresolved: absence from a query is not proof of rejection.

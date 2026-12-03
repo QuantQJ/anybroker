@@ -286,6 +286,8 @@ class AlpacaVenue(Venue):
                 venue=self.name,
             )
         request = self._build_request(spec)
+        request.symbol = request.symbol.upper()
+        self._persist_submission_symbol(spec, request.symbol)
         try:
             placed = self.client.submit_order(order_data=request)
         except Exception as exc:
