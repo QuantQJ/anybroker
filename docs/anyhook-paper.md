@@ -64,7 +64,7 @@ from anybroker.venues.alpaca import AlpacaVenue
 from anybroker.webhook.config import Config
 from anybroker.webhook.router import Router
 
-config = Config.from_file(Path.home()/'.config/anybroker/paper-bridge.json')
+config = Config.from_file(Path.home() / '.config/anybroker/paper-bridge.json')
 if config.venue != 'alpaca' or config.env != 'paper' or not config.account:
     raise ValueError('Expected an Alpaca paper configuration with an account number')
 router = Router(config, venue=AlpacaVenue(Env.PAPER))
@@ -106,12 +106,12 @@ from anybroker.webhook.config import Config
 from anybroker.webhook.router import Router
 from anybroker.webhook.server import Bridge, make_server
 
-config = Config.from_file(Path.home()/'.config/anybroker/paper-bridge.json')
+config = Config.from_file(Path.home() / '.config/anybroker/paper-bridge.json')
 if config.venue != 'alpaca' or config.env != 'paper' or not config.account:
     raise ValueError('This walkthrough requires paper and an expected account')
 router = Router(config, venue=AlpacaVenue(Env.PAPER))
 venue = router.connect()  # verifies the configured account
-venue.enable_persistence(Path.home()/'.config/anybroker/paper-orders.sqlite3')
+venue.enable_persistence(Path.home() / '.config/anybroker/paper-orders.sqlite3')
 bridge = Bridge(config, router=router)
 server, bridge = make_server(config, bridge=bridge)
 bridge.start(connect=False)
