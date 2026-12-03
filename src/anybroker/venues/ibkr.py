@@ -633,6 +633,7 @@ class IbkrVenue(Venue):
                 venue=self.name,
             )
         contract = self.contract(spec.symbol)
+        self._persist_submission_symbol(spec, _local(contract))
         if spec.is_bracket:
             return self._place_bracket(spec, contract)
         trade = self._submit(self._ib_order(spec), contract)

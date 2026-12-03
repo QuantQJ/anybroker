@@ -82,3 +82,13 @@ reproduced, fixed and rechecked. No real broker order was placed.
 Scope limits: local disk, opt-in native-adapter persistence, one active executor per
 account, quiescent manual reconciliation, no migration from IBKR JSON state, no
 automatic matching of unknown broker IDs, and no distributed exactly-once guarantee.
+
+## Version 0.2.1 recovery corrections
+
+Regression coverage reproduces both post-release Bugbot findings: an unrelated
+acknowledged intent remains usable after a claim collision; native IBKR and Alpaca
+adapters recover normalized symbols after a simulated crash, lost response or
+post-acceptance save failure. Resolved-symbol storage failure blocks sending, and
+a matching client order ID does not bypass the exact-symbol check. No broker
+orders are placed by these tests. Older 0.2.0 records retain their original data;
+see [recovery](recovery.md) for manual mapping when necessary.

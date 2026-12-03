@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-02
+
+- Keep unrelated acknowledged intents intact when another executor wins a SQLite claim.
+- Commit IBKR qualified symbols and uppercase Alpaca request symbols before sending, so a lost acknowledgment does not break symbol reconciliation.
+- Preserve strict order identity checks and block sends if the resolved symbol cannot be persisted.
+
 ## 0.2.0 — 2026-12-02
 
 - Add opt-in SQLite submission tracking for native brokers and explicit broker-order reconciliation.

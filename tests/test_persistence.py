@@ -372,3 +372,128 @@ def test_concurrent_claims_send_only_once(tmp_path):
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert sorted(pool.map(send, brokers)) == ['blocked', 'sent']
     assert sum(len(broker.sent) for broker in brokers) == 1
+
+
+def test_claim_collision_preserves_other_acknowledged_intents(tmp_path):
+    path = tmp_path / 'state.db'
+    first = Broker().enable_persistence(path)
+    second = Broker().enable_persistence(path)
+    acknowledged = second.place(intent('other'))
+    first.place(intent('collision'))
+    with pytest.raises(UnresolvedOrderError):
+        second.place(intent('collision'))
+    assert second.place(intent('other')).id == acknowledged.id
+    assert len(second.sent) == 1
+
+
+@pytest.mark.parametrize('failure', ['crash', 'save'])
+def test_ibkr_qualified_symbol_survives_missing_acknowledgment(
+    tmp_path, monkeypatch, failure
+):
+    from anybroker.venues.ibkr import IbkrVenue
+    from fakes import FakeContract, FakeIB
+
+    ib = FakeIB(accounts=('DU1234567',), qualify=[FakeContract('ES', 'ESZ6')])
+    path = tmp_path / 'ibkr.db'
+    first = IbkrVenue(Env.PAPER, port=4001, ib=ib).connect().enable_persistence(path)
+    spec = OrderSpec('ES', Side.BUY, 1, client_order_id='entry')
+    if failure == 'crash':
+        send = ib.placeOrder
+
+        def crash(*args):
+            send(*args)
+            raise SystemExit('process stopped after acceptance')
+
+        monkeypatch.setattr(ib, 'placeOrder', crash)
+        expected = SystemExit
+    else:
+        save = first._submission_store.save
+
+        def fail_save(submission):
+            if submission.state == 'submitted':
+                raise sqlite3.OperationalError('disk full after acceptance')
+            save(submission)
+
+        monkeypatch.setattr(first._submission_store, 'save', fail_save)
+        expected = TransportError
+    with pytest.raises(expected):
+        first.place(spec)
+    second = IbkrVenue(Env.PAPER, port=4001, ib=ib).connect().enable_persistence(path)
+    order = second.list_orders()[0]
+    second.reconcile('entry', order_id=order.id)
+    assert second.place(spec).id == order.id
+    assert len(ib.placed) == 1
+
+
+def test_alpaca_normalized_symbol_survives_lost_response(tmp_path):
+    from anybroker.venues.alpaca import AlpacaVenue
+    from test_alpaca import FakeAlpaca
+
+    class LostResponse(FakeAlpaca):
+        def submit_order(self, order_data):
+            order = super().submit_order(order_data)
+            order.symbol = order.symbol.upper()
+            self._orders.append(order)
+            raise ValueError('response lost after acceptance')
+
+    client = LostResponse()
+    path = tmp_path / 'alpaca.db'
+    first = AlpacaVenue(Env.PAPER, client=client).enable_persistence(path)
+    spec = OrderSpec('aapl', Side.BUY, 1, client_order_id='entry')
+    with pytest.raises(TransportError):
+        first.place(spec)
+    second = AlpacaVenue(Env.PAPER, client=client).enable_persistence(path)
+    order = second.list_orders()[0]
+    second.reconcile('entry', order_id=order.id)
+    assert second.place(spec).id == order.id
+    assert len(client.submitted) == 1
+
+
+@pytest.mark.parametrize('venue', ['ibkr', 'alpaca'])
+def test_resolved_symbol_storage_failure_prevents_broker_send(
+    tmp_path, monkeypatch, venue
+):
+    from anybroker.venues.alpaca import AlpacaVenue
+    from anybroker.venues.ibkr import IbkrVenue
+    from fakes import FakeContract, FakeIB
+    from test_alpaca import FakeAlpaca
+
+    if venue == 'ibkr':
+        client = FakeIB(accounts=('DU1234567',), qualify=[FakeContract('ES', 'ESZ6')])
+        broker = IbkrVenue(Env.PAPER, port=4001, ib=client).connect()
+        spec = OrderSpec('ES', Side.BUY, 1, client_order_id='entry')
+        sent = client.placed
+    else:
+        client = FakeAlpaca()
+        broker = AlpacaVenue(Env.PAPER, client=client)
+        spec = OrderSpec('aapl', Side.BUY, 1, client_order_id='entry')
+        sent = client.submitted
+    broker.enable_persistence(tmp_path / 'state.db')
+    save = broker._submission_store.save
+
+    def fail(submission):
+        if submission.symbol != spec.symbol:
+            raise sqlite3.OperationalError('cannot commit resolved symbol')
+        save(submission)
+
+    monkeypatch.setattr(broker._submission_store, 'save', fail)
+    with pytest.raises(TransportError) as caught:
+        broker.place(spec)
+    assert not caught.value.ambiguous
+    assert not sent
+    with pytest.raises(TransportError):
+        broker.place(intent('another'))
+    assert not sent
+
+
+def test_reconciliation_still_rejects_wrong_symbol_with_matching_client_id(tmp_path):
+    path = tmp_path / 'state.db'
+    Broker().enable_persistence(path).place(intent())
+    restarted = Broker().enable_persistence(path)
+    restarted.orders['42'] = Order(
+        '42', 'tradovate', symbol='UNRELATED', client_order_id='entry'
+    )
+    with pytest.raises(ConfigError):
+        restarted.reconcile('entry', order_id='42')
+    assert restarted.unresolved()[0].key == 'entry'
+    assert not restarted.sent
