@@ -1,6 +1,6 @@
 # Launch drafts — nothing posted
 
-Current releases: **tradovate-client 0.2.2** and **anybroker 0.2.1**.
+Current releases: **tradovate-client 0.2.2** and **anybroker 0.2.2**.
 These drafts are for the maintainer to review and rewrite in his own voice. No social
 posts, replies, newsletter submissions or directory PRs have been sent. Check the
 actual community rules on posting day; free/open-source status is not an exemption.
@@ -9,13 +9,13 @@ mention rather than disguising it as an unaffiliated recommendation.
 
 ## X — four short posts
 
-1. Your broker request timed out. Did the order go through? I built free Python tools for handling that uncertainty: tradovate-client 0.2.2 and anybroker 0.2.1. MIT, developer previews. https://github.com/QuantQJ/anybroker
+1. Your broker request timed out. Did the order go through? I built free Python tools for handling that uncertainty: tradovate-client 0.2.2 and anybroker 0.2.2. MIT, developer previews. https://github.com/QuantQJ/anybroker
 
 2. An unclear submission stays unresolved. With anybroker's opt-in SQLite tracking, the same retained intent stays blocked after restart until reconciliation. One executor per account, local disk. No exactly-once guarantee.
 
 3. Try the offline preview without credentials. Then use the Tradovate demo or Alpaca paper walkthrough. The libraries handle broker communication; you supply the strategy and risk controls. https://github.com/QuantQJ/tradovate-client
 
-4. Release checks: 414 and 506 tests using simulated broker responses, plus clean installs and offline examples. No new broker trades in those checks. I'd value first-run feedback. https://github.com/QuantQJ/anybroker/blob/main/docs/validation.md
+4. Release checks: 414 and 513 tests using simulated broker responses, plus clean installs and offline examples. No new broker trades in those checks. I'd value first-run feedback. https://github.com/QuantQJ/anybroker/blob/main/docs/validation.md
 
 ## Reddit — technical discussion draft
 
@@ -25,7 +25,7 @@ I wrote two free MIT Python libraries, tradovate-client and anybroker. The probl
 I want feedback on is what an application should do when an order request times out.
 
 A timeout doesn't prove rejection. My implementation keeps the intent unresolved,
-blocks a repeat, and requires checking broker orders and fills. anybroker 0.2.1 can
+blocks a repeat, and requires checking broker orders and fills. anybroker 0.2.2 can
 commit that intent to local SQLite before sending, so the record survives a restart.
 This is opt-in, and all submissions must use the same retained file and intent IDs.
 It is not a distributed exactly-once system.
@@ -50,7 +50,7 @@ technical discussion and authorship disclosure; do not assume r/algotrading allo
 ## r/Python showcase draft
 
 What My Project Does: tradovate-client 0.2.2 handles Tradovate REST, token renewal,
-penalties and sockets. anybroker 0.2.1 provides an order interface across Tradovate,
+penalties and sockets. anybroker 0.2.2 provides an order interface across Tradovate,
 IBKR, Alpaca and CCXT, with opt-in persistent submission tracking for native adapters.
 
 Target Audience: Python developers implementing their own trading applications.
@@ -94,7 +94,7 @@ python examples/demo.py preview
 ```
 
 It prints an invented order and sends nothing. This is a developer preview, not a
-strategy. Release checks include 414 and 506 simulated-response tests, builds and
+strategy. Release checks include 414 and 513 simulated-response tests, builds and
 fresh installs. They placed no new paper/live orders. I'd particularly like feedback
 on the first run and the recovery API.
 
@@ -105,7 +105,7 @@ Submit the runnable project, not a release-note announcement. Read the current
 
 ## LinkedIn draft
 
-I released two free MIT Python libraries: tradovate-client 0.2.2 and anybroker 0.2.1.
+I released two free MIT Python libraries: tradovate-client 0.2.2 and anybroker 0.2.2.
 
 They address a practical integration problem: after a timeout, your application
 may not know whether the broker accepted an order. The libraries report uncertain

@@ -1,11 +1,11 @@
 # PyPI release record
 
-Release preparation: 2026-12-02. Target: anybroker 0.2.1.
+Release preparation: 2026-12-02. Target: anybroker 0.2.2.
 
 This release includes the public onboarding and reviewed execution fixes. Source
 and documentation links point at its matching Git tag. Both projects are MIT-licensed.
 
-Release order: tradovate-client 0.2.2 first, then anybroker 0.2.1, whose Tradovate,
+Release order: tradovate-client 0.2.2 first, then anybroker 0.2.2, whose Tradovate,
 all and dev extras require tradovate-client 0.2.2 from PyPI.
 
 Before upload: run the suites, lint, types, isolated source/wheel builds and strict

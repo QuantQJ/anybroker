@@ -1,10 +1,10 @@
 # Your first Alpaca paper-account workflow
 
-This walkthrough accompanies anybroker 0.2.1. Install and download its matching examples:
+This walkthrough accompanies anybroker 0.2.2. Install and download its matching examples:
 
 ```sh
-python -m pip install "anybroker[alpaca]==0.2.1"
-git clone --branch v0.2.1 https://github.com/QuantQJ/anybroker.git
+python -m pip install "anybroker[alpaca]==0.2.2"
+git clone --branch v0.2.2 https://github.com/QuantQJ/anybroker.git
 cd anybroker
 ```
 No live option is exposed by the script.

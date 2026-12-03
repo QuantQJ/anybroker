@@ -1,6 +1,6 @@
 # Launch readiness and next actions
 
-Current release pair: **tradovate-client 0.2.2 / anybroker 0.2.1**.
+Current release pair: **tradovate-client 0.2.2 / anybroker 0.2.2**.
 This replaces the old 0.2.0 launch checklist. Nothing has been socially posted or
 submitted. The libraries remain free MIT developer previews.
 
@@ -14,7 +14,7 @@ example, not test counts or a claim to be the best library.
 
 - Release patch merged and published; the patch PR's checks passed before publication.
 - Main CI passed for both release commits; see [validation](validation.md).
-- 414 / 506 local tests, packaging and clean-install evidence recorded with [artifact hashes](release-artifacts.json).
+- Current local suites: 414 / 513 tests. Earlier release artifacts are in the [hash record](release-artifacts.json); see GitHub Releases for current package files.
 - Repository docs now distinguish AI code review from a human audit.
 - Actual-service demo lifecycle/reconnect/restart: **pending an authorized demo setup and recorded observations**.
 - Unfamiliar human first-run test and Windows walkthrough: **pending volunteer participation**.
@@ -46,7 +46,7 @@ research context, not a permanently verified public claim. See [comparisons](com
 
 The IBKR adapter wraps archived ib_insync. A migration to ib_async requires a separate
 compatibility review and regression cycle; it is not a documentation-only change.
-Anyhook needs explicit Python wiring for order-registry persistence in 0.2.1; its
+Anyhook needs explicit Python wiring for order-registry persistence in 0.2.2; its
 SQLite event journal alone is not that registry. No automatic service restart is
 promised to recover queued alerts.
 
