@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased — public onboarding
+## Unreleased — execution correctness and public onboarding
 
+- Update the pinned Tradovate client to include uncertain-write handling and futures quantity validation fixes.
+- Add real-client adapter regression tests proving uncertain submissions block a second send and fractional contracts never reach the transport.
+- Attribute the maintainer's reported live/paper usage separately from automated and release-specific verification.
 - Add offline order previews and a synthetic strategy with next-sample assumed fills.
 - Add explicit Tradovate demo-account read, submit and cancel commands; no live switch.
 - Filter working orders by the selected account in the new examples.

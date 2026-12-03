@@ -128,9 +128,11 @@ execution or deduplication across restarts.
 ## Release status and tests
 
 `v0.1.0` is a GitHub prerelease. Tests exercise simulated broker responses and SDK
-request models. This release has not been validated by placing orders in paper
-or live broker accounts. Passing tests do not establish that the library is
-bug-free.
+request models. The maintainer reports live and paper trading with brokers and
+crypto exchanges used in these projects. Exact coverage and versions have not
+been recorded here; see [validation status](validation.md) for the distinction
+between that usage and the automated checks. Passing tests do not establish
+that the library is bug-free.
 
 ```sh
 pip install -e ".[dev]"

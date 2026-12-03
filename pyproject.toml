@@ -29,14 +29,14 @@ dependencies = []
 [project.optional-dependencies]
 crypto = ["ccxt>=4.4.0"]
 ibkr = ["ib_insync>=0.9.86"]
-tradovate = ["tradovate-client @ git+https://github.com/QuantQJ/tradovate-client.git@d9770356efffddd8621b280ad10a619e95e143a3"]
+tradovate = ["tradovate-client @ git+https://github.com/QuantQJ/tradovate-client.git@b1a9366127a6cbd30e215b4f5f587a198f5bef8e"]
 alpaca = ["alpaca-py>=0.33"]
-all = ["ccxt>=4.4.0", "ib_insync>=0.9.86", "alpaca-py>=0.33", "tradovate-client @ git+https://github.com/QuantQJ/tradovate-client.git@d9770356efffddd8621b280ad10a619e95e143a3"]
+all = ["ccxt>=4.4.0", "ib_insync>=0.9.86", "alpaca-py>=0.33", "tradovate-client @ git+https://github.com/QuantQJ/tradovate-client.git@b1a9366127a6cbd30e215b4f5f587a198f5bef8e"]
 dev = [
   "pytest>=7.4",
   "mypy>=1.8",
   "ruff>=0.6",
-  "tradovate-client @ git+https://github.com/QuantQJ/tradovate-client.git@d9770356efffddd8621b280ad10a619e95e143a3",
+  "tradovate-client @ git+https://github.com/QuantQJ/tradovate-client.git@b1a9366127a6cbd30e215b4f5f587a198f5bef8e",
   # every venue SDK, so CI runs the tests that assert real payloads
   "ccxt>=4.4.0",
   "ib_insync>=0.9.86",
