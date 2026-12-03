@@ -31,10 +31,10 @@ source and behavior inspectable.
   tests. These use simulated broker responses; counts are not a comparative quality score.
 - The maintainer reports live and paper use. A release-specific, redacted broker
   validation record remains separate work, not something tests can substitute for.
-- anybroker's default submission registry is in memory. The development branch adds
+- anybroker's default submission registry is in memory. Version 0.2.0 adds
   opt-in SQLite intent tracking and makes IBKR persistence failures explicit. These
-  changes are not in PyPI 0.1.1; see [recovery](recovery.md) for limits and reconciliation.
-- The released beginner walkthrough covers Tradovate. This development branch adds
+  changes are included in 0.2.0; see [recovery](recovery.md) for limits and reconciliation.
+- The released beginner walkthrough covers Tradovate. Version 0.2.0 adds
   Alpaca paper onboarding; IBKR and crypto still need comparable walkthroughs.
 - The libraries are not a hosted service, no-code interface or complete strategy engine.
 

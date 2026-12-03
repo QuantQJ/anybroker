@@ -65,9 +65,9 @@ observation. Keep this section pending until those observations exist.
 
 The local suite emits one existing `eventkit` deprecation warning about the absence of a current event loop. It does not fail the run; the IBKR dependency maintenance risk is documented in positioning.md.
 
-## Next-version development verification
+## Version 0.2.0 verification
 
-The durable-registry and Alpaca walkthrough work is not in PyPI 0.1.1.
+Version 0.2.0 includes the durable registry and Alpaca walkthrough.
 Local Python 3.12 verification: 499 tests passed; Ruff lint/format, mypy, isolated
 wheel/source builds, strict Twine checks and fresh wheel installation passed.
 Both offline examples and Alpaca CLI help ran outside the checkout with installed

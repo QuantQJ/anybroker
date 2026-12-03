@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "anybroker"
-version = "0.1.1"
+version = "0.2.0"
 description = "Python interface for orders, positions, accounts, and TradingView webhooks across IBKR, Tradovate, Alpaca, and CCXT."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -29,14 +29,14 @@ dependencies = []
 [project.optional-dependencies]
 crypto = ["ccxt>=4.4.0"]
 ibkr = ["ib_insync>=0.9.86"]
-tradovate = ["tradovate-client==0.2.1"]
+tradovate = ["tradovate-client==0.2.2"]
 alpaca = ["alpaca-py>=0.33"]
-all = ["ccxt>=4.4.0", "ib_insync>=0.9.86", "alpaca-py>=0.33", "tradovate-client==0.2.1"]
+all = ["ccxt>=4.4.0", "ib_insync>=0.9.86", "alpaca-py>=0.33", "tradovate-client==0.2.2"]
 dev = [
   "pytest>=7.4",
   "mypy>=1.8",
   "ruff>=0.6",
-  "tradovate-client==0.2.1",
+  "tradovate-client==0.2.2",
   # every venue SDK, so CI runs the tests that assert real payloads
   "ccxt>=4.4.0",
   "ib_insync>=0.9.86",
@@ -45,9 +45,9 @@ dev = [
 
 [project.urls]
 Homepage = "https://github.com/QuantQJ/anybroker"
-Source = "https://github.com/QuantQJ/anybroker/tree/v0.1.1"
-Documentation = "https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/start-here.md"
-Changelog = "https://github.com/QuantQJ/anybroker/blob/v0.1.1/CHANGELOG.md"
+Source = "https://github.com/QuantQJ/anybroker/tree/v0.2.0"
+Documentation = "https://github.com/QuantQJ/anybroker/blob/v0.2.0/docs/start-here.md"
+Changelog = "https://github.com/QuantQJ/anybroker/blob/v0.2.0/CHANGELOG.md"
 Issues = "https://github.com/QuantQJ/anybroker/issues"
 
 [project.scripts]

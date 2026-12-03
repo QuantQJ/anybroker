@@ -8,12 +8,12 @@ IBKR, Tradovate, Alpaca, and CCXT venues.
 Python 3.10–3.13. Install the SDK for the venue you use:
 
 ```sh
-pip install "anybroker[ibkr]==0.1.1"
-pip install "anybroker[tradovate]==0.1.1"
-pip install "anybroker[alpaca]==0.1.1"
-pip install "anybroker[crypto]==0.1.1"
+pip install "anybroker[ibkr]==0.2.0"
+pip install "anybroker[tradovate]==0.2.0"
+pip install "anybroker[alpaca]==0.2.0"
+pip install "anybroker[crypto]==0.2.0"
 # All venue SDKs:
-pip install "anybroker[all]==0.1.1"
+pip install "anybroker[all]==0.2.0"
 ```
 
 The Tradovate extra installs `tradovate-client` from a pinned PyPI release.
@@ -92,8 +92,8 @@ integration; anybroker's `ibkr` adapter uses the TWS/Gateway socket API.
 
 ## Duplicate submissions and recovery
 
-Development additions: see [durable registry and reconciliation](recovery.md).
-These APIs are not in PyPI 0.1.1.
+Available in 0.2.0: see [durable registry and reconciliation](recovery.md).
+
 
 `place()` tracks submissions using `client_order_id`, or a fingerprint of the
 order when no ID is provided. Repeating a working order returns its known order;

@@ -1,7 +1,12 @@
 # Your first Alpaca paper-account workflow
 
-This walkthrough and script are new development work, not included in PyPI 0.1.1.
-From this checkout, install `python -m pip install -e ".[alpaca]"`.
+This walkthrough accompanies anybroker 0.2.0. Install and download its matching examples:
+
+```sh
+python -m pip install "anybroker[alpaca]==0.2.0"
+git clone --branch v0.2.0 https://github.com/QuantQJ/anybroker.git
+cd anybroker
+```
 No live option is exposed by the script.
 
 ## Set up your paper account

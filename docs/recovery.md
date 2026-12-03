@@ -1,6 +1,6 @@
 # Keep order intent across restarts
 
-This feature is on the development branch; it is not in PyPI anybroker 0.1.1.
+This feature is available in anybroker 0.2.0 and is opt-in.
 Install this checkout with `python -m pip install -e ".[tradovate]"` to try it.
 
 Enable the registry before placing any orders:

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-02
 
 - Add opt-in SQLite submission tracking for native brokers and explicit broker-order reconciliation.
 - Preserve unknown native SDK submission failures as ambiguous; block repeat intents after restart.
@@ -15,7 +15,7 @@
 - Includes reviewed uncertain-write handling and whole-contract validation.
 - Depend on tradovate-client 0.2.1 from PyPI instead of a Git URL.
 
-## Unreleased — execution correctness and public onboarding
+### Execution correctness and public onboarding included in 0.1.1
 
 - Update the pinned Tradovate client to include uncertain-write handling and futures quantity validation fixes.
 - Add real-client adapter regression tests proving uncertain submissions block a second send and fractional contracts never reach the transport.
