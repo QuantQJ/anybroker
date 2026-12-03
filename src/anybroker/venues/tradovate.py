@@ -260,7 +260,8 @@ class TradovateVenue(Venue):
         kw = {
             'action': TV_SIDE[spec.side],
             'symbol': spec.symbol,
-            'qty': int(spec.qty) if float(spec.qty).is_integer() else spec.qty,
+            # Preserve precision for the client's whole-contract validation.
+            'qty': spec.qty,
             'order_type': TV_ORDER_TYPES[spec.order_type],
             'time_in_force': TV_TIF[spec.time_in_force],
         }

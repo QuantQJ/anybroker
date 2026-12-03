@@ -20,7 +20,7 @@ from .registry import available, open_venue
 from .spec import OrderSpec
 from .venue import Capabilities, Submission, Venue
 
-__version__ = '0.1.0'
+__version__ = '0.1.1'
 
 __all__ = [
     'open_venue',

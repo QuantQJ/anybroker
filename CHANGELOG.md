@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.1 — 2026-12-02
+
+- First PyPI release with free-project onboarding, offline examples and versioned documentation.
+- Includes reviewed uncertain-write handling and whole-contract validation.
+- Depend on tradovate-client 0.2.1 from PyPI instead of a Git URL.
+
+## Unreleased — execution correctness and public onboarding
+
+- Update the pinned Tradovate client to include uncertain-write handling and futures quantity validation fixes.
+- Add real-client adapter regression tests proving uncertain submissions block a second send and fractional contracts never reach the transport.
+- Attribute the maintainer's reported live/paper usage separately from automated and release-specific verification.
+- Add offline order previews and a synthetic strategy with next-sample assumed fills.
+- Add explicit Tradovate demo-account read, submit and cancel commands; no live switch.
+- Filter working orders by the selected account in the new examples.
+- Reorganize the README around a first run and retain advanced material in docs/api-reference.md.
+- Document validation limits, troubleshooting, tradeoffs and developer-preview announcement drafts.
+
+
 ## 0.1.0 — 2026-11-27
 
 - Python API for IBKR, Tradovate, Alpaca, and CCXT venues.
