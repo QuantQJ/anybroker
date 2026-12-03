@@ -3,7 +3,20 @@
 Assessment date: 2026-12-02. This document concerns public onboarding and execution correctness fixes;
 see the PR/commit containing this file for its exact source revision.
 
-## Release verification
+## Version 0.2.2 — Alpaca webhook account routing
+
+The 0.2.2 fix keeps the expected account in the webhook router's read-back check,
+while omitting it from Alpaca constructor options. Regression tests traverse the
+real CLI, configuration, router, registry and Alpaca adapter, replacing only the SDK
+network boundary. Matching accounts succeed; mismatches are refused; aliases select
+the paper SDK mode; repeated entry alerts produce one simulated broker submission.
+
+The current full local suite passes **513 tests** on Python 3.12. The existing
+`eventkit` deprecation warning remains. Real-service account/trade validation is
+still **NOT RUN**. Package publication and CI are recorded in the release PR and
+GitHub Release; the artifact record below describes the earlier releases explicitly.
+
+## Prior release verification
 
 Release versions: **tradovate-client 0.2.2** and **anybroker 0.2.1** (December 2, 2026 CT).
 
@@ -28,7 +41,7 @@ and [published artifact record](release-artifacts.json).
 | Layer | Status | What it establishes |
 | --- | --- | --- |
 | Existing tests | Baseline passed | Simulated protocol/adapter behavior before onboarding changes |
-| Full suite with examples | 506 tests passed locally on Python 3.12 | Existing behavior plus offline examples, invalid input, explicit confirmation, demo selection, cross-account cancellation refusal and uncertain-outcome reporting |
+| Full suite with examples | 513 tests passed locally on Python 3.12 | Existing behavior plus offline examples, invalid input, explicit confirmation, demo selection, cross-account cancellation refusal and uncertain-outcome reporting |
 | Lint and formatting | Checked with Ruff | Static style checks, not trading correctness |
 | Type checking | Checked with mypy | Existing source type checks; examples also exercised by tests |
 | Package build | Wheel and source archive checked with build/twine | Packaging metadata and artifact generation |

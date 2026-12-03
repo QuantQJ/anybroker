@@ -61,7 +61,10 @@ class Router:
         from .. import Env, open_venue
 
         options = dict(self.config.venue_options)
-        if self.config.account and 'account' not in options:
+        # Alpaca credentials select the account; the expected account is
+        # verified by _verify_account, not passed to its constructor.
+        is_alpaca = self.config.venue.strip().lower() in ('alpaca', 'alpaca-equities')
+        if self.config.account and 'account' not in options and not is_alpaca:
             options['account'] = self.config.account
         try:
             venue = open_venue(self.config.venue, Env(self.config.env), **options)

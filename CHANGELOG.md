@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 — 2026-12-03
+
+- Fix anyhook Alpaca account routing: keep the expected account for read-back verification without passing an unsupported constructor argument.
+- Cover CLI matching and mismatching accounts, normalized Alpaca aliases, and bridge submission/deduplication through the actual adapter.
+- Replace the documented constructor workaround with the supported CLI setup.
+
 ## 0.2.1 — 2026-12-02
 
 - Keep unrelated acknowledged intents intact when another executor wins a SQLite claim.

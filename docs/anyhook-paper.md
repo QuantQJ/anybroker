@@ -1,13 +1,13 @@
 # Anyhook: local preview, then deliberate paper routing
 
-For **anybroker 0.2.1**. No completion-time promise: broker access and hosting setup
+For **anybroker 0.2.2**. No completion-time promise: broker access and hosting setup
 are separate. This guide starts on localhost with no broker connection or orders.
 The `anyhook` CLI itself supports live configuration; this guide uses only paper.
 
 ## 1. Install and create a local dry-run configuration
 
 ```sh
-python -m pip install "anybroker[alpaca]==0.2.1"
+python -m pip install "anybroker[alpaca]==0.2.2"
 python - <<'PY'
 import json, os, secrets
 from pathlib import Path
@@ -55,30 +55,15 @@ These commands use macOS/Linux shell syntax. Windows execution remains unverifie
 Follow [Alpaca paper setup](alpaca-paper.md) for paper credentials and the expected
 account number. Keep credentials outside the alert payload. Add `account` with that
 paper account number to the configuration. Keep `env` as `paper` and `dry_run` as
-`true`. For Alpaca in 0.2.1, use this explicit read-only setup:
+`true`, then run:
 
-```python
-from pathlib import Path
-from anybroker import Env
-from anybroker.venues.alpaca import AlpacaVenue
-from anybroker.webhook.config import Config
-from anybroker.webhook.router import Router
-
-config = Config.from_file(Path.home() / '.config/anybroker/paper-bridge.json')
-if config.venue != 'alpaca' or config.env != 'paper' or not config.account:
-    raise ValueError('Expected an Alpaca paper configuration with an account number')
-router = Router(config, venue=AlpacaVenue(Env.PAPER))
-try:
-    router.connect()
-    print('Paper account verified; no order sent')
-finally:
-    router.close()
+```sh
+anyhook check --config "$HOME/.config/anybroker/paper-bridge.json"
 ```
 
-The 0.2.1 CLI forwards `account` to the Alpaca constructor, which does not accept
-that keyword. Therefore `anyhook check/serve` with an Alpaca expected-account config
-is not the connected path for this release. The injected router above and below
-retains account verification without passing that unsupported constructor option.
+Starting in 0.2.2, the expected Alpaca account stays in the router's verification
+step and is not passed as a constructor argument. Both `alpaca` and
+`alpaca-equities` names are supported. A mismatched account fails the check.
 
 This reads the broker account and verifies it against the configured number; it
 does not place an order. For Tradovate, use its [demo prerequisites](getting-started.md),
@@ -88,7 +73,7 @@ set `venue` to `tradovate`, retain `env: paper`, and supply `credential_path` in
 ## 3. Understand the two SQLite files before a restart
 
 The event `journal` records alert receipts and routing outcomes. It is **not** the
-order-intent registry. The CLI in 0.2.1 has no order-registry path option and does
+order-intent registry. The CLI in 0.2.2 has no order-registry path option and does
 not call `enable_persistence` for you. The default submission registry is in memory.
 The worker queue is also in memory: a received alert may be lost if the process
 stops before routing. The journal does not automatically replay queued alerts.
@@ -100,8 +85,6 @@ requests. Keep `dry_run: true` for the first pass.
 
 ```python
 from pathlib import Path
-from anybroker import Env
-from anybroker.venues.alpaca import AlpacaVenue
 from anybroker.webhook.config import Config
 from anybroker.webhook.router import Router
 from anybroker.webhook.server import Bridge, make_server
@@ -109,7 +92,7 @@ from anybroker.webhook.server import Bridge, make_server
 config = Config.from_file(Path.home() / '.config/anybroker/paper-bridge.json')
 if config.venue != 'alpaca' or config.env != 'paper' or not config.account:
     raise ValueError('This walkthrough requires paper and an expected account')
-router = Router(config, venue=AlpacaVenue(Env.PAPER))
+router = Router(config)
 venue = router.connect()  # verifies the configured account
 venue.enable_persistence(Path.home() / '.config/anybroker/paper-orders.sqlite3')
 bridge = Bridge(config, router=router)
