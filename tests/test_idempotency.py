@@ -225,8 +225,8 @@ def test_forget_is_for_when_nothing_was_accepted():
     assert v.unresolved() == [] and v.submissions() == {}
 
 
-def test_a_plain_rejection_does_not_block_the_next_attempt():
-    """A refused order is resolved -- it did not happen. Retrying is fine."""
+def test_an_untyped_submit_error_does_not_prove_rejection():
+    """An SDK ValueError can occur after sending, so it must block a repeat."""
 
     class RefusingIB(FakeIB):
         fail = True
@@ -242,10 +242,10 @@ def test_a_plain_rejection_does_not_block_the_next_attempt():
     ).connect()
     with pytest.raises(TransportError) as caught:
         v.market('ABCZ6', Side.BUY, 1)
-    assert caught.value.ambiguous is False, 'a bad argument never reached IB'
-    assert 'before it was sent' in str(caught.value)
-    assert v.submissions() == {}, 'a clean failure leaves no trace to block on'
-    assert v.market('ABCZ6', Side.BUY, 1).id, 'and the retry goes through'
+    assert caught.value.ambiguous is True
+    assert v.unresolved()
+    with pytest.raises(UnresolvedOrderError):
+        v.market('ABCZ6', Side.BUY, 1)
 
 
 # ── flatten is held to the same rule ────────────────────────────────────────

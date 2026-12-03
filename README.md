@@ -81,6 +81,13 @@ for the exact evidence and the remaining broker-demo procedure.
 
 Broker features differ. No unified market-data streaming, no Tradier or TradeStation adapter. The submission registry is in memory by default; a restart can lose deduplication state. The Tradovate dependency is pinned to the reviewed client release 0.2.1; this adapter does not expose the standalone client's full streaming API.
 
+## Next-version development
+
+The current development branch adds [persistent submission tracking](docs/recovery.md)
+and an [Alpaca paper-account walkthrough](docs/alpaca-paper.md). These additions are
+not in PyPI 0.1.1. Install this checkout with `python -m pip install -e ".[alpaca]"`
+to run the new example. Persistence is opt-in; default behavior remains in memory.
+
 ## Guides and reference
 
 - [Getting started and troubleshooting](https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/getting-started.md)

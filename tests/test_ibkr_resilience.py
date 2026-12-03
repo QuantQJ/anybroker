@@ -265,17 +265,19 @@ def test_state_from_a_different_environment_is_ignored(tmp_path):
     assert live.brackets() == {}
 
 
-def test_an_unreadable_state_file_is_not_fatal(tmp_path):
+def test_an_unreadable_state_file_blocks_startup(tmp_path):
+    from anybroker import PersistenceError
+
     path = tmp_path / 'state.json'
     path.write_text('{not json')
-    v = IbkrVenue(
-        Env.PAPER,
-        client_id=8015,
-        port=4001,
-        ib=FakeIB(accounts=('DU1234567',)),
-        state_path=path,
-    )
-    assert v.brackets() == {}
+    with pytest.raises(PersistenceError):
+        IbkrVenue(
+            Env.PAPER,
+            client_id=8015,
+            port=4001,
+            ib=FakeIB(accounts=('DU1234567',)),
+            state_path=path,
+        )
 
 
 def test_no_state_path_means_no_file_and_no_complaint():

@@ -92,6 +92,9 @@ integration; anybroker's `ibkr` adapter uses the TWS/Gateway socket API.
 
 ## Duplicate submissions and recovery
 
+Development additions: see [durable registry and reconciliation](recovery.md).
+These APIs are not in PyPI 0.1.1.
+
 `place()` tracks submissions using `client_order_id`, or a fingerprint of the
 order when no ID is provided. Repeating a working order returns its known order;
 repeating a finished order raises `DuplicateOrderError`. An ambiguous submission

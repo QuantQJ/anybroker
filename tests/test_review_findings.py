@@ -530,8 +530,8 @@ def test_a_restored_in_flight_record_blocks_a_resend():
     assert ib.placed == []
 
 
-def test_a_clean_failure_still_leaves_no_record_behind():
-    """Persisting early must not leave a stale lock after a clean refusal."""
+def test_unknown_submit_exception_remains_in_legacy_state():
+    """An untyped SDK exception does not prove the broker refused an order."""
     state = Path(tempfile.mkdtemp()) / 'state.json'
 
     class Refusing(FakeIB):
@@ -541,8 +541,8 @@ def test_a_clean_failure_still_leaves_no_record_behind():
     v = ib_venue(ib=Refusing(accounts=('DU1234567',)), state_path=state, client_id=6006)
     with pytest.raises(TransportError):
         v.place(OrderSpec('ABCZ6', Side.BUY, 1, client_order_id='k5'))
-    assert v.submissions() == {}
-    assert json.loads(state.read_text())['submissions'] == []
+    assert v.unresolved()[0].key == 'k5'
+    assert json.loads(state.read_text())['submissions'][0]['state'] == 'unresolved'
 
 
 def test_a_refusal_crosses_the_library_boundary_as_a_refusal(monkeypatch):
