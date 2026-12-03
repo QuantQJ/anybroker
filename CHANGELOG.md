@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-02
+
+- First PyPI release with free-project onboarding, offline examples and versioned documentation.
+- Includes reviewed uncertain-write handling and whole-contract validation.
+- Depend on tradovate-client 0.2.1 from PyPI instead of a Git URL.
+
 ## Unreleased — execution correctness and public onboarding
 
 - Update the pinned Tradovate client to include uncertain-write handling and futures quantity validation fixes.

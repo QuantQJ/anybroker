@@ -8,15 +8,15 @@ IBKR, Tradovate, Alpaca, and CCXT venues.
 Python 3.10–3.13. Install the SDK for the venue you use:
 
 ```sh
-pip install "anybroker[ibkr] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
-pip install "anybroker[tradovate] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
-pip install "anybroker[alpaca] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
-pip install "anybroker[crypto] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
+pip install "anybroker[ibkr]==0.1.1"
+pip install "anybroker[tradovate]==0.1.1"
+pip install "anybroker[alpaca]==0.1.1"
+pip install "anybroker[crypto]==0.1.1"
 # All venue SDKs:
-pip install "anybroker[all] @ git+https://github.com/QuantQJ/anybroker.git@v0.1.0"
+pip install "anybroker[all]==0.1.1"
 ```
 
-The Tradovate extra installs `tradovate-client` from a pinned Git commit.
+The Tradovate extra installs `tradovate-client` from a pinned PyPI release.
 `ib_insync` depends on `eventkit`, which does not import under Python 3.14.
 
 ## Read an account

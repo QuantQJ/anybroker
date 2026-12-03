@@ -6,6 +6,13 @@ Use one Python order interface across Tradovate, IBKR, Alpaca and CCXT venues.
 The examples are educational. This is execution infrastructure; no profitable strategy,
 production-readiness certification, or performance advantage is established here.
 
+**Free and open source (MIT).** Use, modify and share the library under its license.
+There is no library subscription or paid setup requirement. Your broker may charge
+for API access, market data and trading.
+
+New to the project? [Start here](https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/start-here.md) explains which library to choose,
+what to run first and what each example actually does.
+
 ## Who this helps
 
 Python developers building their own trading tools who want to spend less time on
@@ -19,13 +26,23 @@ and operating limits.
 
 Choose [tradovate-client](https://github.com/QuantQJ/tradovate-client) when you only need Tradovate and want its full REST and streaming API.
 
+## Install the library
+
+```sh
+python -m pip install "anybroker[tradovate]==0.1.1"
+# Other venue extras: ibkr, alpaca, crypto, all
+```
+
+The package installs the library. To run the repository examples, follow the clone
+walkthrough below, which selects the matching release tag.
+
 ## First run: no account or credentials
 
 Requires Git and Python 3.10–3.13. Python 3.12 is the documented walkthrough environment.
 Run these commands from a terminal:
 
 ```sh
-git clone https://github.com/QuantQJ/anybroker.git
+git clone --branch v0.1.1 https://github.com/QuantQJ/anybroker.git
 cd anybroker
 python3 -m venv .venv
 source .venv/bin/activate
@@ -45,7 +62,7 @@ shows signal → order → assumed fill → position transitions, without a retu
 
 ## Next: read a demo account, then try one demo order
 
-Follow the [step-by-step guide](docs/getting-started.md) for credentials, required
+Follow the [step-by-step guide](https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/getting-started.md) for credentials, required
 API access, expected output, account selection, an explicit one-contract demo limit
 order, cancellation, and troubleshooting. All supplied broker commands are fixed to
 Tradovate demo/paper. They have no live switch.
@@ -59,18 +76,19 @@ The automated suite uses simulated broker responses. New examples cover offline
 operation, invalid inputs, explicit submission confirmation, account filtering and
 synthetic strategy transitions. **The maintainer reports live and paper trading with the brokers and crypto
 exchanges used in these projects. These automated checks do not independently
-verify that history or every adapter/order type.** See [validation status](docs/validation.md)
+verify that history or every adapter/order type.** See [validation status](https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/validation.md)
 for the exact evidence and the remaining broker-demo procedure.
 
-Broker features differ. No unified market-data streaming, no Tradier or TradeStation adapter. The submission registry is in memory by default; a restart can lose deduplication state. The Tradovate dependency is pinned to a reviewed client commit; this adapter does not expose the standalone client's full streaming API.
+Broker features differ. No unified market-data streaming, no Tradier or TradeStation adapter. The submission registry is in memory by default; a restart can lose deduplication state. The Tradovate dependency is pinned to the reviewed client release 0.2.1; this adapter does not expose the standalone client's full streaming API.
 
 ## Guides and reference
 
-- [Getting started and troubleshooting](docs/getting-started.md)
-- [Detailed API reference](docs/api-reference.md)
-- [Evidence and broker-demo validation](docs/validation.md)
-- [Who should use this, tradeoffs and alternatives](docs/positioning.md)
-- [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+- [Getting started and troubleshooting](https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/getting-started.md)
+- [Comparison with alternatives](https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/comparisons.md)
+- [Detailed API reference](https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/api-reference.md)
+- [Evidence and broker-demo validation](https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/validation.md)
+- [Who should use this, tradeoffs and alternatives](https://github.com/QuantQJ/anybroker/blob/v0.1.1/docs/positioning.md)
+- [Contributing](https://github.com/QuantQJ/anybroker/blob/v0.1.1/CONTRIBUTING.md) · [Changelog](https://github.com/QuantQJ/anybroker/blob/v0.1.1/CHANGELOG.md)
 
 ## Development
 
@@ -83,7 +101,7 @@ mypy src --ignore-missing-imports
 ```
 
 For reproducibility, use a reviewed release tag or commit rather than tracking `main`
-in a deployed application. The clone walkthrough uses the current source and examples.
+in a deployed application. The clone walkthrough uses the versioned source and examples.
 
 ## License and support
 
