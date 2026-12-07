@@ -3,6 +3,22 @@
 Assessment date: 2026-12-02. This document concerns public onboarding and execution correctness fixes;
 see the PR/commit containing this file for its exact source revision.
 
+## Version 0.3.0 — native Coinbase, Kraken, Kraken Futures and OKX venues
+
+Checked on 2026-12-07:
+
+| Venue | Automated tests | Against the real service |
+| --- | --- | --- |
+| Coinbase | 45, fake SDK client; two run against the installed SDK's own types and signatures | Signed account, positions, open-orders and best-bid-ask reads succeeded on a live account |
+| Kraken spot | 46, fake transport, signature recomputed independently | Public ticker and asset pairs; signed balance, trade-balance and open-orders reads succeeded on a live account |
+| Kraken Futures | 41, fake transport, signature recomputed independently | Public ticker on the live host. Signed calls **NOT RUN**. The demo host answered with a redirect to Kraken's website, so paper was **NOT RUN** |
+| OKX | 50, fake transport, signature recomputed independently | Public ticker on the global, US and demo routes. Signed calls **NOT RUN** |
+
+**No order was placed, amended or cancelled on any of these four exchanges.** Request
+field names, allowed values and error codes were read from each exchange's published
+API reference and, for Coinbase, from the installed SDK. The full local suite passes
+**702 tests** on Python 3.12.
+
 ## Version 0.2.2 — Alpaca webhook account routing
 
 The 0.2.2 fix keeps the expected account in the webhook router's read-back check,

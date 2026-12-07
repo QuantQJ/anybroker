@@ -6,7 +6,7 @@ import types
 import pytest
 
 from anybroker import ConfigError, Env, available, open_venue
-from anybroker.registry import CCXT_ONLY_NOTE, NATIVE_VENUES
+from anybroker.registry import CCXT_ONLY_NOTE, NATIVE_VENUES, STDLIB_VENUES
 
 
 def test_ibkr_resolves_to_the_native_venue():
@@ -47,7 +47,43 @@ def test_tradovate_resolves_to_the_native_venue():
 
 
 def test_the_venues_ccxt_has_never_had_are_native():
-    assert set(NATIVE_VENUES) == {'ibkr', 'tradovate', 'alpaca'}
+    assert {'ibkr', 'tradovate', 'alpaca'} <= set(NATIVE_VENUES)
+
+
+def test_the_exchanges_with_their_own_venues_are_native():
+    assert set(NATIVE_VENUES) == {
+        'ibkr',
+        'tradovate',
+        'alpaca',
+        'coinbase',
+        'kraken',
+        'krakenfutures',
+        'okx',
+    }
+
+
+@pytest.mark.parametrize(
+    'name, module, cls, kw',
+    [
+        ('coinbase', 'coinbase', 'CoinbaseVenue', {'client': object()}),
+        ('kraken', 'kraken', 'KrakenVenue', {}),
+        ('krakenfutures', 'kraken_futures', 'KrakenFuturesVenue', {}),
+        ('kraken-futures', 'kraken_futures', 'KrakenFuturesVenue', {}),
+        ('okx', 'okx', 'OkxVenue', {}),
+    ],
+)
+def test_the_native_crypto_venues_do_not_fall_through_to_ccxt(name, module, cls, kw):
+    import importlib
+
+    expected = getattr(importlib.import_module('anybroker.venues.' + module), cls)
+    assert isinstance(open_venue(name, Env.LIVE, **kw), expected)
+
+
+def test_ccxt_prefix_still_reaches_the_ccxt_version(monkeypatch):
+    """`ccxt:kraken` asks ccxt, not the native venue."""
+    monkeypatch.setitem(sys.modules, 'ccxt', None)
+    with pytest.raises(ConfigError, match='ccxt is not installed'):
+        open_venue('ccxt:kraken', Env.LIVE)
 
 
 def test_alpaca_resolves_to_the_equities_venue():
@@ -70,7 +106,7 @@ def test_the_message_names_the_native_venues_so_you_know_where_to_look(monkeypat
 def test_without_ccxt_installed_it_says_how_to_install_it(monkeypatch):
     monkeypatch.setitem(sys.modules, 'ccxt', None)
     with pytest.raises(ConfigError, match='ccxt is not installed'):
-        open_venue('kraken', Env.LIVE)
+        open_venue('binance', Env.LIVE)
 
 
 def test_env_is_required_to_open_anything():
@@ -95,15 +131,16 @@ def test_a_missing_driver_is_reported_with_how_to_get_it(monkeypatch):
     real = importlib.util.find_spec
 
     def nothing_installed(name, *a, **kw):
-        if name in ('ib_insync', 'tradovate_client', 'alpaca'):
+        if name in ('ib_insync', 'tradovate_client', 'alpaca', 'coinbase'):
             return None
         return real(name, *a, **kw)
 
     monkeypatch.setattr(importlib.util, 'find_spec', nothing_installed)
     monkeypatch.setitem(sys.modules, 'ccxt', None)
     report = available()
-    assert report['native'] == []
-    assert set(report['native_missing']) == set(NATIVE_VENUES)
+    # the standard-library venues need no driver, so they are always ready
+    assert report['native'] == sorted(STDLIB_VENUES)
+    assert set(report['native_missing']) == set(NATIVE_VENUES) - set(STDLIB_VENUES)
     assert 'pip install' in report['missing_ccxt']
 
 
@@ -127,7 +164,7 @@ def test_every_install_hint_uses_the_published_package(monkeypatch):
     real = importlib.util.find_spec
 
     def nothing_installed(name, *a, **kw):
-        if name in ('ib_insync', 'tradovate_client', 'alpaca'):
+        if name in ('ib_insync', 'tradovate_client', 'alpaca', 'coinbase'):
             return None
         return real(name, *a, **kw)
 
@@ -136,7 +173,7 @@ def test_every_install_hint_uses_the_published_package(monkeypatch):
 
     out = available()
     hints = list(out['native_missing'].values())
-    assert set(out['native_missing']) == set(NATIVE_VENUES)
+    assert set(out['native_missing']) == set(NATIVE_VENUES) - set(STDLIB_VENUES)
     if 'missing_ccxt' in out:
         hints.append(out['missing_ccxt'])
     assert hints

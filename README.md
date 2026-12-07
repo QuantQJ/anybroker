@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 
-Use one Python order interface across Tradovate, IBKR, Alpaca and CCXT venues.
+Use one Python order interface across Tradovate, IBKR, Alpaca, Coinbase, Kraken, Kraken Futures, OKX and CCXT venues.
 
 **Developer preview.** Start offline, then validate in your own broker demo account.
 The examples are educational. This is execution infrastructure; no profitable strategy,
@@ -15,7 +15,7 @@ production-readiness certification, or performance advantage is established here
 There is no library subscription or paid setup requirement. Your broker may charge
 for API access, market data and trading.
 
-New to the project? [Start here](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/start-here.md) explains which library to choose,
+New to the project? [Start here](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/start-here.md) explains which library to choose,
 what to run first and what each example actually does.
 
 ## Who this helps
@@ -34,7 +34,7 @@ Choose [tradovate-client](https://github.com/QuantQJ/tradovate-client) when you 
 ## Install the library
 
 ```sh
-python -m pip install "anybroker[tradovate]==0.2.2"
+python -m pip install "anybroker[tradovate]==0.3.0"
 # Other venue extras: ibkr, alpaca, crypto, all
 ```
 
@@ -47,7 +47,7 @@ Requires Git and Python 3.10–3.13. Python 3.12 is the documented walkthrough e
 Run these commands from a terminal:
 
 ```sh
-git clone --branch v0.2.2 https://github.com/QuantQJ/anybroker.git
+git clone --branch v0.3.0 https://github.com/QuantQJ/anybroker.git
 cd anybroker
 python3 -m venv .venv
 source .venv/bin/activate
@@ -67,7 +67,7 @@ shows signal → order → assumed fill → position transitions, without a retu
 
 ## Next: read a demo account, then try one demo order
 
-Follow the [step-by-step guide](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/getting-started.md) for credentials, required
+Follow the [step-by-step guide](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/getting-started.md) for credentials, required
 API access, expected output, account selection, an explicit one-contract demo limit
 order, cancellation, and troubleshooting. All supplied broker commands are fixed to
 Tradovate demo/paper. They have no live switch.
@@ -81,25 +81,50 @@ The automated suite uses simulated broker responses. New examples cover offline
 operation, invalid inputs, explicit submission confirmation, account filtering and
 synthetic strategy transitions. **The maintainer reports live and paper trading with the brokers and crypto
 exchanges used in these projects. These automated checks do not independently
-verify that history or every adapter/order type.** See [validation status](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/validation.md)
+verify that history or every adapter/order type.** See [validation status](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/validation.md)
 for the exact evidence and the remaining broker-demo procedure.
 
 Broker features differ. No unified market-data streaming, no Tradier or TradeStation adapter. The submission registry is in memory by default; a restart can lose deduplication state. The Tradovate dependency is pinned to the reviewed client release 0.2.2; this adapter does not expose the standalone client's full streaming API.
 
+## Native crypto venues
+
+Coinbase Advanced Trade, Kraken spot, Kraken Futures and OKX each have a venue
+that speaks that exchange's own API: its own order types, field names, times in
+force, signing and error codes. An order type or time in force an exchange does
+not have is refused with `UnsupportedError`; nothing is substituted.
+
+```python
+from anybroker import Env, Side, open_venue
+
+kraken = open_venue("kraken", Env.LIVE, api_key="...", api_secret="...")
+kraken.limit("XBTUSD", Side.BUY, 0.01, 61250.0)
+
+okx = open_venue("okx", Env.PAPER, api_key="...", api_secret="...", passphrase="...")
+okx.stop("BTC-USDT", Side.SELL, 0.01, 59000.0)  # OKX trigger order
+```
+
+Kraken, Kraken Futures and OKX need no extra install. Coinbase uses the official
+SDK: `python -m pip install "anybroker[coinbase]==0.3.0"`. Other exchanges still
+open through CCXT, and `open_venue("ccxt:kraken", ...)` opens the CCXT version
+of an exchange that also has a native venue. See
+[native crypto venues](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/native-crypto-venues.md)
+for each exchange's rules and what has been checked against the real services.
+
 ## Persistent tracking and Alpaca onboarding
 
-Version 0.2.2 includes [persistent submission tracking](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/recovery.md)
-and an [Alpaca paper-account walkthrough](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/alpaca-paper.md). Install `python -m pip install "anybroker[alpaca]==0.2.2"`
+The library includes [persistent submission tracking](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/recovery.md)
+and an [Alpaca paper-account walkthrough](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/alpaca-paper.md). Install `python -m pip install "anybroker[alpaca]==0.3.0"`
 and use the example from the matching checkout above. Persistence is opt-in; default behavior remains in memory.
 
 ## Guides and reference
 
-- [Getting started and troubleshooting](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/getting-started.md)
-- [Comparison with alternatives](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/comparisons.md)
-- [Detailed API reference](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/api-reference.md)
-- [Evidence and broker-demo validation](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/validation.md)
-- [Who should use this, tradeoffs and alternatives](https://github.com/QuantQJ/anybroker/blob/v0.2.2/docs/positioning.md)
-- [Contributing](https://github.com/QuantQJ/anybroker/blob/v0.2.2/CONTRIBUTING.md) · [Changelog](https://github.com/QuantQJ/anybroker/blob/v0.2.2/CHANGELOG.md)
+- [Getting started and troubleshooting](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/getting-started.md)
+- [Comparison with alternatives](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/comparisons.md)
+- [Native crypto venues: Coinbase, Kraken, Kraken Futures, OKX](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/native-crypto-venues.md)
+- [Detailed API reference](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/api-reference.md)
+- [Evidence and broker-demo validation](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/validation.md)
+- [Who should use this, tradeoffs and alternatives](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/positioning.md)
+- [Contributing](https://github.com/QuantQJ/anybroker/blob/v0.3.0/CONTRIBUTING.md) · [Changelog](https://github.com/QuantQJ/anybroker/blob/v0.3.0/CHANGELOG.md)
 
 ## Development
 

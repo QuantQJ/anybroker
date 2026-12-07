@@ -4,7 +4,16 @@ with none of them installed.
 
 from typing import Any
 
-__all__ = ['AlpacaVenue', 'CcxtVenue', 'IbkrVenue', 'TradovateVenue']
+__all__ = [
+    'AlpacaVenue',
+    'CcxtVenue',
+    'CoinbaseVenue',
+    'IbkrVenue',
+    'KrakenFuturesVenue',
+    'KrakenVenue',
+    'OkxVenue',
+    'TradovateVenue',
+]
 
 
 def __getattr__(name) -> Any:
@@ -24,4 +33,20 @@ def __getattr__(name) -> Any:
         from .alpaca import AlpacaVenue
 
         return AlpacaVenue
+    if name == 'CoinbaseVenue':
+        from .coinbase import CoinbaseVenue
+
+        return CoinbaseVenue
+    if name == 'KrakenVenue':
+        from .kraken import KrakenVenue
+
+        return KrakenVenue
+    if name == 'KrakenFuturesVenue':
+        from .kraken_futures import KrakenFuturesVenue
+
+        return KrakenFuturesVenue
+    if name == 'OkxVenue':
+        from .okx import OkxVenue
+
+        return OkxVenue
     raise AttributeError(name)

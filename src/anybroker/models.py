@@ -90,6 +90,15 @@ class Order:
             'partiallyfilled',
             'held',
             'calculated',
+            # Coinbase PENDING / QUEUED / CANCEL_QUEUED, Kraken pending,
+            # Kraken Futures placed / untouched, OKX live / pause
+            'pending',
+            'queued',
+            'cancelqueued',
+            'placed',
+            'untouched',
+            'live',
+            'pause',
         )
 
     @property
@@ -106,6 +115,8 @@ class Order:
             'doneforday',
             'replaced',
             'stopped',
+            'failed',
+            'mmpcanceled',
         )
 
 
