@@ -119,8 +119,37 @@ venue.trailing_stop("BTC-USDT-SWAP", Side.SELL, 1, trail_percent=1.5)
 - Codes OKX documents as proving nothing about the outcome (50004, 51149) are raised
   as an ambiguous `TransportError`, which blocks a blind resend.
 
+## Tradier
+
+Tradier is a stock and options broker, not a crypto exchange; it is documented here
+because it follows the same rule of speaking the broker's own API.
+
+```python
+venue = open_venue("tradier", Env.PAPER, token="...", account_id="VA000000")
+venue.limit("AAPL", Side.BUY, 10, 200.0)
+venue.market("AAPL", Side.SELL, 10, extra={"side": "sell_short"})
+```
+
+- `open_venue` name `tradier`; no extra install. `Env.PAPER` is `sandbox.tradier.com`
+  with its own token.
+- `type` is `market`, `limit`, `stop` or `stop_limit`; the limit price is `price` and
+  the stop price is `stop`. There is no trailing stop. Quantities are whole numbers.
+- `duration` is `day` or `gtc`; `pre` and `post` through `extra`. IOC, FOK and
+  good-til-date are refused.
+- `Side.BUY` sends `buy` and `Side.SELL` sends `sell`. A short sale or a cover names
+  Tradier's side in `extra` (`sell_short`, `buy_to_cover`); `flatten()` chooses it
+  from the position.
+- An option order sets `extra={"class": "option", "option_symbol": "<OCC symbol>",
+  "side": "buy_to_open"}` with the underlying as the symbol.
+- `client_order_id` travels as `tag`. Tradier does not refuse a repeated tag.
+- A change keeps the quantity: `modify()` takes `limit_price`, `stop_price`,
+  `order_type` and `time_in_force`.
+- Tradier answers `status: ok` when it receives an order; a later system can still
+  reject it, so read the order back.
+- A rate limit arrives as HTTP 400 with a quota-violation body and is raised as `ThrottledError`.
+
 ## After an uncertain write
 
-All four venues follow the library's rule: a write whose outcome is unknown raises
+All five venues follow the library's rule: a write whose outcome is unknown raises
 `TransportError` with `ambiguous=True`, and the same intent is refused until you read
 the order state and call `resolve` or `forget`. See [recovery](recovery.md).

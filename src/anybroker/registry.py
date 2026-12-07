@@ -34,6 +34,7 @@ NATIVE_VENUES = (
     'kraken',
     'krakenfutures',
     'okx',
+    'tradier',
 )
 
 CCXT_ONLY_NOTE = (
@@ -74,6 +75,10 @@ def open_venue(name, env, **kw) -> "Venue":
         from .venues.kraken_futures import KrakenFuturesVenue
 
         return KrakenFuturesVenue(env, **kw)
+    if key == 'tradier':
+        from .venues.tradier import TradierVenue
+
+        return TradierVenue(env, **kw)
     if key == 'okx':
         from .venues.okx import OkxVenue
 
@@ -94,7 +99,7 @@ NATIVE_DRIVERS = {
 }
 
 #: Native venues that need nothing beyond the standard library.
-STDLIB_VENUES = ('kraken', 'krakenfutures', 'okx')
+STDLIB_VENUES = ('kraken', 'krakenfutures', 'okx', 'tradier')
 
 
 def available() -> dict:

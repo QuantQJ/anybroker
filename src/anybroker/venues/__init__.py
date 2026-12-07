@@ -12,6 +12,7 @@ __all__ = [
     'KrakenFuturesVenue',
     'KrakenVenue',
     'OkxVenue',
+    'TradierVenue',
     'TradovateVenue',
 ]
 
@@ -49,4 +50,8 @@ def __getattr__(name) -> Any:
         from .okx import OkxVenue
 
         return OkxVenue
+    if name == 'TradierVenue':
+        from .tradier import TradierVenue
+
+        return TradierVenue
     raise AttributeError(name)

@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "anybroker"
 version = "0.3.0"
-description = "Python interface for orders, positions, accounts, and TradingView webhooks across IBKR, Tradovate, Alpaca, Coinbase, Kraken, OKX, and CCXT."
+description = "Python interface for orders, positions, accounts, and TradingView webhooks across IBKR, Tradovate, Alpaca, Tradier, Coinbase, Kraken, OKX, and CCXT."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "QuantQJ" }]
-keywords = ["trading", "broker", "futures", "ibkr", "tradovate", "coinbase", "kraken", "okx", "ccxt", "orders"]
+keywords = ["trading", "broker", "futures", "ibkr", "tradovate", "tradier", "coinbase", "kraken", "okx", "ccxt", "orders"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",

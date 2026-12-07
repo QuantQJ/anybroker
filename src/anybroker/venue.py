@@ -60,6 +60,7 @@ _PERSISTENT_VENUES = (
     'coinbase',
     'krakenfutures',
     'okx',
+    'tradier',
 )
 
 

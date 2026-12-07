@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 
-Use one Python order interface across Tradovate, IBKR, Alpaca, Coinbase, Kraken, Kraken Futures, OKX and CCXT venues.
+Use one Python order interface across Tradovate, IBKR, Alpaca, Tradier, Coinbase, Kraken, Kraken Futures, OKX and CCXT venues.
 
 **Developer preview.** Start offline, then validate in your own broker demo account.
 The examples are educational. This is execution infrastructure; no profitable strategy,
@@ -84,12 +84,12 @@ exchanges used in these projects. These automated checks do not independently
 verify that history or every adapter/order type.** See [validation status](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/validation.md)
 for the exact evidence and the remaining broker-demo procedure.
 
-Broker features differ. No unified market-data streaming, no Tradier or TradeStation adapter. The submission registry is in memory by default; a restart can lose deduplication state. The Tradovate dependency is pinned to the reviewed client release 0.2.2; this adapter does not expose the standalone client's full streaming API.
+Broker features differ. No unified market-data streaming, no TradeStation adapter. The submission registry is in memory by default; a restart can lose deduplication state. The Tradovate dependency is pinned to the reviewed client release 0.2.2; this adapter does not expose the standalone client's full streaming API.
 
-## Native crypto venues
+## Tradier and the native crypto venues
 
-Coinbase Advanced Trade, Kraken spot, Kraken Futures and OKX each have a venue
-that speaks that exchange's own API: its own order types, field names, times in
+Tradier, Coinbase Advanced Trade, Kraken spot, Kraken Futures and OKX each have a venue
+that speaks that broker's own API: its own order types, field names, times in
 force, signing and error codes. An order type or time in force an exchange does
 not have is refused with `UnsupportedError`; nothing is substituted.
 
@@ -101,9 +101,12 @@ kraken.limit("XBTUSD", Side.BUY, 0.01, 61250.0)
 
 okx = open_venue("okx", Env.PAPER, api_key="...", api_secret="...", passphrase="...")
 okx.stop("BTC-USDT", Side.SELL, 0.01, 59000.0)  # OKX trigger order
+
+tradier = open_venue("tradier", Env.PAPER, token="...", account_id="VA000000")
+tradier.limit("AAPL", Side.BUY, 10, 200.0)
 ```
 
-Kraken, Kraken Futures and OKX need no extra install. Coinbase uses the official
+Tradier, Kraken, Kraken Futures and OKX need no extra install. Coinbase uses the official
 SDK: `python -m pip install "anybroker[coinbase]==0.3.0"`. Other exchanges still
 open through CCXT, and `open_venue("ccxt:kraken", ...)` opens the CCXT version
 of an exchange that also has a native venue. See
@@ -120,7 +123,7 @@ and use the example from the matching checkout above. Persistence is opt-in; def
 
 - [Getting started and troubleshooting](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/getting-started.md)
 - [Comparison with alternatives](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/comparisons.md)
-- [Native crypto venues: Coinbase, Kraken, Kraken Futures, OKX](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/native-crypto-venues.md)
+- [Tradier and the native crypto venues: Coinbase, Kraken, Kraken Futures, OKX](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/native-crypto-venues.md)
 - [Detailed API reference](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/api-reference.md)
 - [Evidence and broker-demo validation](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/validation.md)
 - [Who should use this, tradeoffs and alternatives](https://github.com/QuantQJ/anybroker/blob/v0.3.0/docs/positioning.md)

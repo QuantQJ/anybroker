@@ -59,6 +59,7 @@ def test_the_exchanges_with_their_own_venues_are_native():
         'kraken',
         'krakenfutures',
         'okx',
+        'tradier',
     }
 
 
@@ -70,6 +71,7 @@ def test_the_exchanges_with_their_own_venues_are_native():
         ('krakenfutures', 'kraken_futures', 'KrakenFuturesVenue', {}),
         ('kraken-futures', 'kraken_futures', 'KrakenFuturesVenue', {}),
         ('okx', 'okx', 'OkxVenue', {}),
+        ('tradier', 'tradier', 'TradierVenue', {}),
     ],
 )
 def test_the_native_crypto_venues_do_not_fall_through_to_ccxt(name, module, cls, kw):
