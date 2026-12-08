@@ -20,7 +20,7 @@ field names, allowed values and error codes were read from each exchange's publi
 API reference and, for Coinbase, from the installed SDK. Tradier's response shapes
 (a single item as an object, several as an array, none as the string `null`) are
 covered by tests but were not observed from the service in this work. The full local suite passes
-**741 tests** on Python 3.12.
+**767 tests** on Python 3.12.
 
 ### Paper lifecycle check
 
