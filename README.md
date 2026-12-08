@@ -153,3 +153,14 @@ permissions need the broker's support. No support response time is promised.
 Current [release verification](docs/validation.md), [request-limit guidance](docs/rate-limits.md), and [first-run feedback form](https://github.com/QuantQJ/anybroker/issues/new?template=first-run.yml).
 
 [Anyhook local-preview and paper routing guide](docs/anyhook-paper.md).
+
+## Check a paper account
+
+```sh
+anybroker check alpaca                 # reads only
+anybroker check tradier --symbol YOUR_SYMBOL --price YOUR_LIMIT --confirm-paper
+```
+
+`anybroker check` runs one order lifecycle on a paper account (place, read back, change,
+cancel) and reports each step. It has no live option. See the
+[paper check guide](docs/paper-check.md).
