@@ -20,7 +20,15 @@ field names, allowed values and error codes were read from each exchange's publi
 API reference and, for Coinbase, from the installed SDK. Tradier's response shapes
 (a single item as an object, several as an array, none as the string `null`) are
 covered by tests but were not observed from the service in this work. The full local suite passes
-**741 tests** on Python 3.12.
+**767 tests** on Python 3.12.
+
+### Paper lifecycle check
+
+`anybroker check` ([guide](paper-check.md)) is covered by 26 tests against an in-memory
+venue: the reads-only default, the full place, read back, change and cancel run, the
+refusal of a limit the quote says would fill, and every failure path including an order
+left working. A complete run against a broker's paper account is **NOT RUN** yet; the
+table of per-venue paper results will be recorded here as each one is run.
 
 ## Version 0.2.2 — Alpaca webhook account routing
 

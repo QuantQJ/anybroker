@@ -4,6 +4,7 @@
 
 - Add native venues for Coinbase Advanced Trade (spot and US futures), Kraken spot, Kraken Futures and OKX. Each one sends that exchange's own order types, field names, times in force and identifiers, signs requests the way the exchange documents, and classifies the exchange's own error codes.
 - Add a native Tradier venue for US stocks, ETFs and options: Tradier's own sides (`sell_short`, `buy_to_cover`, the option sides), durations, `tag`, change and cancel calls, with the sandbox as paper. Standard library only.
+- Add `anybroker check <venue>`: reads a paper account and, with `--confirm-paper`, places, reads back, changes and cancels one limit order, reporting each step. Paper only; see `docs/paper-check.md`.
 - An order type or time in force an exchange does not have is refused with `UnsupportedError` before anything is sent.
 - Kraken, Kraken Futures and OKX use the standard library only. Coinbase uses the official SDK through the new `coinbase` extra.
 - **Changed:** `open_venue('coinbase' | 'kraken' | 'krakenfutures' | 'okx', ...)` now returns the native venue, whose secret argument is `api_secret` (OKX also takes `passphrase`). The CCXT version of any exchange remains available as `open_venue('ccxt:<id>', ...)`.
