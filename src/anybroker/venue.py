@@ -52,6 +52,18 @@ PROTECTIVE_ORDER_TYPES = frozenset(
 TRAILING_FORMS = frozenset({'amount', 'percent'})
 
 
+#: Venues whose account identity is stable enough to scope a registry by.
+_PERSISTENT_VENUES = (
+    'tradovate',
+    'alpaca',
+    'ibkr',
+    'coinbase',
+    'krakenfutures',
+    'okx',
+    'tradier',
+)
+
+
 def _remaining(order) -> float:
     """How much of an order is still working, rather than how big it was."""
     size = abs(float(getattr(order, 'qty', 0) or 0))
@@ -319,7 +331,7 @@ class Venue:
 
         if self._submission_store is not None or self._submissions:
             raise ConfigError('enable persistence once, before submitting orders')
-        if self.name not in ('tradovate', 'alpaca', 'ibkr'):
+        if self.name not in _PERSISTENT_VENUES:
             raise UnsupportedError(
                 'persistent account identity is supported for native brokers only'
             )

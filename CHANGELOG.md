@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-12-07
+
+- Add native venues for Coinbase Advanced Trade (spot and US futures), Kraken spot, Kraken Futures and OKX. Each one sends that exchange's own order types, field names, times in force and identifiers, signs requests the way the exchange documents, and classifies the exchange's own error codes.
+- Add a native Tradier venue for US stocks, ETFs and options: Tradier's own sides (`sell_short`, `buy_to_cover`, the option sides), durations, `tag`, change and cancel calls, with the sandbox as paper. Standard library only.
+- An order type or time in force an exchange does not have is refused with `UnsupportedError` before anything is sent.
+- Kraken, Kraken Futures and OKX use the standard library only. Coinbase uses the official SDK through the new `coinbase` extra.
+- **Changed:** `open_venue('coinbase' | 'kraken' | 'krakenfutures' | 'okx', ...)` now returns the native venue, whose secret argument is `api_secret` (OKX also takes `passphrase`). The CCXT version of any exchange remains available as `open_venue('ccxt:<id>', ...)`.
+- `available()` lists the standard-library venues as always ready.
+- Opt-in SQLite submission tracking also accepts Coinbase, Kraken Futures, OKX and Tradier.
+- Order status words used by these exchanges (`pending`, `queued`, `placed`, `untouched`, `live`, `pause`, `failed`) are recognised as working or done.
+
 ## 0.2.2 — 2026-12-03
 
 - Fix anyhook Alpaca account routing: keep the expected account for read-back verification without passing an unsupported constructor argument.
