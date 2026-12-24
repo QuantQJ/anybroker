@@ -12,6 +12,7 @@ from anybroker import (
     Capabilities,
     Env,
     Order,
+    Position,
     Quote,
     RejectedError,
     Side,
@@ -21,6 +22,8 @@ from anybroker import (
 )
 from anybroker import check as check_module
 from anybroker.check import main, run_check
+from anybroker.venues.okx import OkxVenue
+from fakes import FakeTransport
 
 
 class MemoryVenue(Venue):
@@ -35,6 +38,7 @@ class MemoryVenue(Venue):
         self.faults = dict(faults or {})
         self.new_id_on_modify = new_id_on_modify
         self.orders: dict[str, Order] = {}
+        self.positions: list[Position] = []
         self.calls: list[str] = []
         self.closed = False
 
@@ -57,7 +61,7 @@ class MemoryVenue(Venue):
 
     def list_positions(self):
         self._hit('positions')
-        return []
+        return list(self.positions)
 
     def list_orders(self):
         self._hit('orders')
@@ -103,6 +107,14 @@ class MemoryVenue(Venue):
         self.orders[str(order_id)].status = 'canceled'
 
 
+class OpenOrdersOnly(MemoryVenue):
+    """Shows an order only while it is open, the way Kraken Futures does."""
+
+    def get_order(self, order_id):
+        order = super().get_order(order_id)
+        return order if order is not None and order.is_working else None
+
+
 def results(report):
     return {s.name: s.result for s in report.steps}
 
@@ -133,7 +145,9 @@ def test_the_full_lifecycle_passes_and_leaves_nothing_working():
     assert set(results(report).values()) == {'pass'}
     (order,) = venue.orders.values()
     assert order.status == 'canceled' and order.limit_price == 91.0
-    assert order.client_order_id.startswith('check-')
+    # Letters and digits only: OKX refuses anything else in a client order id.
+    assert order.client_order_id.startswith('check')
+    assert order.client_order_id.isalnum() and len(order.client_order_id) <= 32
 
 
 def test_a_venue_that_replaces_the_order_is_followed_to_the_new_id():
@@ -216,7 +230,7 @@ def test_an_unanswered_order_is_reported_as_possibly_working():
     venue = MemoryVenue(faults={'place': TransportError('timeout', ambiguous=True)})
     report = run_check(venue, symbol='XYZ', price=90.0, place=True)
     assert not report.ok
-    assert report.left_working.startswith('with client id check-')
+    assert report.left_working.startswith('with client id check')
     assert 'outcome unknown' in report.steps[5].detail
     assert 'MAY STILL BE WORKING' in report.as_text()
 
@@ -256,6 +270,131 @@ def test_a_fill_before_the_cancel_is_a_failure():
     report = run_check(venue, symbol='XYZ', price=90.0, place=True)
     assert results(report)['confirm cancelled'] == 'fail'
     assert 'filled first' in report.steps[-1].detail
+
+
+def fill_on_cancel(venue, **fields):
+    """The order fills in the moment before the cancel reaches the venue."""
+
+    def cancel(order_id):
+        for name, value in fields.items():
+            setattr(venue.orders[str(order_id)], name, value)
+        venue.positions = [Position('XYZ', venue.name, qty=1.0)]
+
+    venue.cancel = cancel
+
+
+def run(venue, **kw):
+    kw = {'symbol': 'XYZ', 'price': 90.0, 'place': True, 'wait': 0.01, **kw}
+    return run_check(venue, pause=0.001, **kw)
+
+
+def test_a_fill_on_a_venue_that_drops_finished_orders_is_a_failure():
+    venue = OpenOrdersOnly()
+    fill_on_cancel(venue, status='filled', filled_qty=1.0)
+    report = run(venue)
+    assert results(report)['confirm cancelled'] == 'fail' and not report.ok
+    assert 'positions changed' in report.steps[-1].detail
+
+
+def test_a_clean_cancel_on_a_venue_that_drops_finished_orders_passes():
+    venue = OpenOrdersOnly()
+    venue.positions = [Position('ABC', venue.name, qty=-3.0)]
+    report = run(venue)
+    assert report.ok and report.left_working is None
+    assert report.steps[-1].detail == 'no longer shown, positions unchanged'
+
+
+def test_a_missing_order_proves_nothing_when_positions_cannot_be_read():
+    venue = OpenOrdersOnly()
+    good = venue.list_positions
+    answers = [good, lambda: (_ for _ in ()).throw(TransportError('down'))]
+    venue.list_positions = lambda: answers.pop(0)()
+    report = run(venue)
+    assert results(report)['positions'] == 'pass'
+    assert results(report)['confirm cancelled'] == 'fail'
+
+
+def test_an_order_that_shows_late_is_waited_for():
+    venue = MemoryVenue()
+    fill_on_cancel(venue, status='filled', filled_qty=1.0)
+    good, reads = venue.get_order, []
+
+    def get_order(order_id):
+        reads.append(order_id)
+        return None if len(reads) == 2 else good(order_id)
+
+    venue.get_order = get_order
+    report = run(venue, wait=5.0)
+    assert len(reads) == 3 and 'filled first' in report.steps[-1].detail
+
+
+@pytest.mark.parametrize('status', ['Filled', 'closed'])
+def test_a_filled_status_with_no_filled_quantity_is_a_failure(status):
+    # Tradovate's order carries its status but not how much of it filled.
+    venue = MemoryVenue()
+    fill_on_cancel(venue, status=status)
+    report = run(venue)
+    assert results(report)['confirm cancelled'] == 'fail'
+    assert 'filled first' in report.steps[-1].detail
+
+
+def test_a_status_that_does_not_say_finished_is_not_taken_as_cancelled():
+    venue = MemoryVenue()
+    fill_on_cancel(venue, status='Unknown')
+    report = run(venue)
+    assert results(report)['confirm cancelled'] == 'fail'
+    assert report.left_working == '1'
+
+
+@pytest.mark.parametrize(
+    'side, price, amend_price',
+    [('buy', 90.0, 101.0), ('buy', 90.0, 150.0), ('sell', 120.0, 99.0)],
+)
+def test_an_amend_that_would_fill_sends_nothing(side, price, amend_price):
+    venue = MemoryVenue()
+    report = run(venue, side=side, price=price, amend_price=amend_price)
+    assert results(report)['place'] == 'skip' and 'place' not in venue.calls
+    assert 'amend' in report.steps[5].detail and 'would fill' in report.steps[5].detail
+
+
+def test_the_lifecycle_runs_on_okx():
+    order = {'instId': 'BTC-USDT', 'side': 'buy', 'ordType': 'limit', 'sz': '1'}
+
+    def one(row):
+        return {'code': '0', 'msg': '', 'data': [row]}
+
+    def place(call):
+        if call.method == 'POST':
+            order.update(ordId='7', px=call.json['px'], state='live', accFillSz='0')
+        return one(order)
+
+    def cancel(call):
+        order['state'] = 'canceled'
+        return one({'ordId': '7', 'sCode': '0'})
+
+    nothing = {'code': '0', 'msg': '', 'data': []}
+    transport = FakeTransport(
+        {
+            '/account/config': one({'uid': '1'}),
+            '/account/': nothing,
+            '/trade/orders-': nothing,
+            '/market/ticker': one(
+                {'instId': 'BTC-USDT', 'bidPx': '99', 'askPx': '101'}
+            ),
+            '/trade/cancel-order': cancel,
+            '/trade/order': place,
+        }
+    )
+    phrase = 'x' * 8  # a stand-in: nothing here reaches OKX
+    venue = OkxVenue(
+        Env.PAPER,
+        api_key='k',
+        api_secret='s',
+        passphrase=phrase,
+        transport=transport,
+    )
+    report = run(venue, symbol='BTC-USDT')
+    assert results(report)['place'] == 'pass' and report.ok, report.as_text()
 
 
 def test_a_live_venue_is_refused_before_any_call():

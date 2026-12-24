@@ -51,11 +51,16 @@ With `--confirm-paper` the check:
 2. reads it back and compares the price,
 3. changes the limit to `--amend-price`, if you gave one, and reads it back again,
 4. cancels it,
-5. waits up to `--wait` seconds for the venue to show it gone with nothing filled.
+5. waits up to `--wait` seconds for the venue to show it finished with nothing filled.
+
+Some venues, Kraken Futures among them, stop showing an order once it is finished,
+whether it was cancelled or filled. There the check waits out `--wait` in case the order
+shows late, then compares positions with the ones it read at the start. It passes only if
+none changed. Other trading on the same paper account in that time makes it fail.
 
 You choose the symbol and both prices. Pick a limit that rests: below the ask for a
 buy, above the bid for a sell. The check reads the quote and refuses to send a limit
-that would fill at once.
+that would fill at once. If either price would, it sends nothing.
 
 Where a venue has no quote call the check cannot make that comparison, so it places
 only if you add `--unquoted`. That flag is you saying you looked at the market

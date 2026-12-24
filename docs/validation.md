@@ -20,12 +20,12 @@ field names, allowed values and error codes were read from each exchange's publi
 API reference and, for Coinbase, from the installed SDK. Tradier's response shapes
 (a single item as an object, several as an array, none as the string `null`) are
 covered by tests but were not observed from the service in this work. The full local suite passes
-**792 tests** on Python 3.13.
+**803 tests** on Python 3.13.
 
 ### Paper lifecycle check
 
-`anybroker check` ([guide](paper-check.md)) is covered by 26 tests against an in-memory
-venue: the reads-only default, the full place, read back, change and cancel run, the
+`anybroker check` ([guide](paper-check.md)) is covered by 37 tests, most against an in-memory
+venue and one through the OKX venue on a fake transport: the reads-only default, the full place, read back, change and cancel run, the
 refusal of a limit the quote says would fill, and every failure path including an order
 left working. A complete run against a broker's paper account is **NOT RUN** yet; the
 table of per-venue paper results will be recorded here as each one is run.

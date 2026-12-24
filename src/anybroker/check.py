@@ -15,8 +15,9 @@ you saying you looked at the market yourself.
 
 Only the paper environment is ever opened. There is no flag for live, and a
 venue with no paper environment is refused. The symbol, the price and the
-quantity are yours: nothing here picks them for you. A limit that the quote
-says would fill at once is refused, because the point is an order that rests.
+quantity are yours: nothing here picks them for you. A limit, first or second,
+that the quote says would fill at once is refused before anything is sent,
+because the point is an order that rests.
 
 The report names no account and prints no broker response body, so it can be
 pasted into an issue as it is.
@@ -110,15 +111,23 @@ def _same(a, b) -> bool:
 
 
 def _settled(venue, order_id, wait, pause):
-    """Read the order until it stops working or the wait runs out."""
+    """Read the order until it is finished or the wait runs out.
+
+    An order the venue does not show is read again: it may be late, and a
+    missing order says nothing about whether it was cancelled or filled.
+    """
     deadline = time.monotonic() + wait
     while True:
         order = venue.get_order(order_id)
-        if order is None or not order.is_working:
+        if order is not None and order.is_done:
             return order
         if time.monotonic() >= deadline:
             return order
         time.sleep(pause)
+
+
+def _held(positions) -> list:
+    return sorted((p.symbol, float(p.qty)) for p in positions if not p.is_flat)
 
 
 def run_check(
@@ -163,7 +172,9 @@ def run_check(
     if not connected:
         return report
     _, account_ok = attempt('account', venue.get_account, lambda _account: 'answered')
-    attempt('positions', venue.list_positions, lambda p: '%d open' % len(p))
+    before, positions_ok = attempt(
+        'positions', venue.list_positions, lambda p: '%d open' % len(p)
+    )
     attempt('working orders', venue.working_orders, lambda o: '%d working' % len(o))
 
     quote = None
@@ -202,15 +213,19 @@ def run_check(
         return skip_orders(
             'no quote, so a resting price cannot be told from a filling one'
         )
-    if touch and (
-        (side is Side.BUY and price >= touch) or (side is Side.SELL and price <= touch)
-    ):
-        return skip_orders(
-            'a %s limit at %s would fill against the quoted %s'
-            % (side.value, price, touch)
-        )
+    for what, limit in (('limit', price), ('amend', amend_price)):
+        if (
+            touch
+            and limit is not None
+            and (limit >= touch if side is Side.BUY else limit <= touch)
+        ):
+            return skip_orders(
+                'a %s %s at %s would fill against the quoted %s'
+                % (side.value, what, limit, touch)
+            )
 
-    key = 'check-' + uuid.uuid4().hex[:12]
+    # Letters and digits only: OKX takes nothing else in a client order id.
+    key = 'check' + uuid.uuid4().hex[:12]
     spec = OrderSpec(
         symbol, side, qty, OrderType.LIMIT, limit_price=price, client_order_id=key
     )
@@ -278,17 +293,47 @@ def run_check(
     except BrokerError as exc:
         report.add('confirm cancelled', FAIL, _why(exc))
         return report
-    if final is not None and final.is_working:
+    if final is None:
+        # Some venues stop showing an order once it is finished, cancelled or
+        # filled alike, so the positions have to say which it was.
+        report.left_working = None
+        if not positions_ok:
+            report.add(
+                'confirm cancelled',
+                FAIL,
+                'no longer shown, and with no positions to compare it may have filled',
+            )
+            return report
+        try:
+            after = venue.list_positions()
+        except BrokerError as exc:
+            report.add('confirm cancelled', FAIL, _why(exc))
+            return report
+        if _held(after) != _held(before):
+            report.add(
+                'confirm cancelled',
+                FAIL,
+                'no longer shown, and positions changed, so it may have filled',
+            )
+        else:
+            report.add(
+                'confirm cancelled', PASS, 'no longer shown, positions unchanged'
+            )
+        return report
+    if not final.is_done:
         report.add(
             'confirm cancelled',
             FAIL,
-            'still %s after %s s' % (final.status or 'working', wait),
+            'still %s after %s s' % (final.status or 'unknown', wait),
         )
         return report
     report.left_working = None
-    filled = 0.0 if final is None else float(final.filled_qty or 0.0)
-    if filled:
-        report.add('confirm cancelled', FAIL, 'gone, but %s filled first' % filled)
+    filled = float(final.filled_qty or 0.0)
+    # A venue can say an order filled without saying how much: Tradovate does.
+    if filled or final.status.lower() in ('filled', 'closed'):
+        report.add(
+            'confirm cancelled', FAIL, 'gone, but %s filled first' % (filled or 'it')
+        )
     else:
         report.add('confirm cancelled', PASS, 'no longer working, nothing filled')
     return report
