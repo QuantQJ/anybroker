@@ -24,7 +24,8 @@ What Kraken's rules mean here:
 
 **Times in force are GTC, IOC, GTD and FOK.** There is no day order.
 ``TimeInForce.DAY`` -- this library's default -- takes Kraken's default,
-good-til-cancelled.
+good-til-cancelled. A market order executes on arrival and sends none of them;
+asking it for FOK or GTD, which it would not honour, is refused.
 
 **A good-til-date order needs Kraken's ``expiretm``.** ``good_til`` is sent
 as written: a unix timestamp, or ``+<n>`` for that many seconds from now.
@@ -422,7 +423,14 @@ class KrakenVenue(Venue):
             else:
                 fields['price'] = '+' + _s(spec.trail_percent) + '%'
         tif = KRAKEN_TIF[spec.time_in_force]
-        if tif and kind is not OrderType.MARKET:
+        if kind is OrderType.MARKET:
+            if spec.time_in_force in (TimeInForce.FOK, TimeInForce.GTD):
+                raise UnsupportedError(
+                    'a Kraken market order executes on arrival and can fill in '
+                    'part; it takes no %s. Use a limit order.' % tif,
+                    venue=self.name,
+                )
+        elif tif:
             fields['timeinforce'] = tif
         if spec.time_in_force is TimeInForce.GTD:
             fields['expiretm'] = str(spec.good_til)
