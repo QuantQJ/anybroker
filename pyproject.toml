@@ -62,6 +62,8 @@ Issues = "https://github.com/QuantQJ/anybroker/issues"
 # The webhook bridge, as its own command: the alert server needs no venue
 # extra of its own, because the venue it routes to is this same package.
 anyhook = "anybroker.webhook.__main__:main"
+# The paper-account lifecycle check.
+anybroker = "anybroker.check:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/anybroker"]
