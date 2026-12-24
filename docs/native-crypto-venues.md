@@ -96,6 +96,8 @@ venue.limit("PF_XBTUSD", Side.BUY, 1, 61250.0)
 - `Env.PAPER` uses `demo-futures.kraken.com` and has no route to the live host. A
   redirect is never followed; the venue reports it and stops.
 - `flatten()` is a reduce-only market order against the open position.
+- `enable_persistence` is refused: Kraken calls every multi-collateral account `flex`, so two
+  accounts could not be told apart.
 
 ## OKX
 

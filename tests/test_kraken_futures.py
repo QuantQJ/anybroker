@@ -286,6 +286,15 @@ def test_the_account_is_the_multi_collateral_account():
     assert (account.equity, account.cash, account.open_pnl) == (9100.5, 9000.0, 100.5)
 
 
+def test_persistence_is_refused_because_every_account_is_called_flex(tmp_path):
+    accounts = {'flex': {'type': 'multiCollateralMarginAccount'}}
+    v, transport = venue({'/api/v3/accounts': ok(accounts=accounts)})
+    path = tmp_path / 'state.db'
+    with pytest.raises(UnsupportedError, match='krakenfutures'):
+        v.enable_persistence(path)
+    assert not path.exists() and transport.calls == []
+
+
 def test_positions_are_signed_by_krakens_side():
     v, _ = venue(
         {
