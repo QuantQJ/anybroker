@@ -10,6 +10,7 @@ from anybroker import (
     Side,
     TimeInForce,
     UnsupportedError,
+    open_venue,
 )
 from anybroker.venues.ccxt_venue import CcxtVenue
 from fakes import FakeCcxt
@@ -213,3 +214,20 @@ def test_flatten_closes_with_reduce_only():
 def test_flattening_nothing_raises():
     with pytest.raises(NotFoundError, match='no open position'):
         venue().flatten('BTC/USD')
+
+
+# ── persistence ─────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize('exchange_id', ['okx', 'coinbase', 'krakenfutures', 'alpaca'])
+def test_a_ccxt_exchange_is_not_persistent_under_a_native_venues_name(
+    exchange_id, tmp_path
+):
+    # ccxt:okx is named okx, and its account id is only the exchange id, so
+    # every account there would share one registry scope.
+    v = open_venue('ccxt:' + exchange_id, Env.LIVE, exchange=FakeCcxt(exchange_id))
+    assert v.name == exchange_id and v.get_account().id == exchange_id
+    path = tmp_path / 'state.db'
+    with pytest.raises(UnsupportedError, match='account identity'):
+        v.enable_persistence(path)
+    assert not path.exists()

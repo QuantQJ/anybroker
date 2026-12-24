@@ -52,6 +52,19 @@ PROTECTIVE_ORDER_TYPES = frozenset(
 TRAILING_FORMS = frozenset({'amount', 'percent'})
 
 
+#: Venues whose account identity is stable enough to scope a registry by.
+#: Not Kraken Futures: it calls every multi-collateral account ``flex``, so two
+#: accounts would share one scope and block each other's orders.
+_PERSISTENT_VENUES = (
+    'tradovate',
+    'alpaca',
+    'ibkr',
+    'coinbase',
+    'okx',
+    'tradier',
+)
+
+
 def _remaining(order) -> float:
     """How much of an order is still working, rather than how big it was."""
     size = abs(float(getattr(order, 'qty', 0) or 0))
@@ -211,6 +224,10 @@ class Venue:
                 return order
         return None
 
+    def _read_order(self, order_id, symbol) -> Any:
+        """Read an order whose symbol is on record, for a venue that needs it."""
+        return self.get_order(order_id)
+
     def get_quote(self, symbol) -> Quote:
         """The current bid and ask, where the venue offers them.
 
@@ -319,9 +336,11 @@ class Venue:
 
         if self._submission_store is not None or self._submissions:
             raise ConfigError('enable persistence once, before submitting orders')
-        if self.name not in ('tradovate', 'alpaca', 'ibkr'):
+        if self.name not in _PERSISTENT_VENUES:
             raise UnsupportedError(
-                'persistent account identity is supported for native brokers only'
+                'persistence is not available on %s: it does not report an '
+                'account id that tells one account from another' % self.name,
+                venue=self.name,
             )
         if getattr(self, 'state_path', None) is not None:
             raise ConfigError(
@@ -399,7 +418,7 @@ class Venue:
         wanted = str(order_id or submission.order_id or '')
         if not wanted:
             raise ConfigError('find the broker order ID from orders and fills first')
-        order = self.get_order(wanted)
+        order = self._read_order(wanted, submission.symbol)
         if order is None or str(order.id) != wanted:
             raise NotFoundError('broker order not found; intent remains unresolved')
         if order.symbol != submission.symbol:

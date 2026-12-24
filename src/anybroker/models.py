@@ -60,6 +60,10 @@ class Order:
     client_order_id: str | None = None
     children: list = field(default_factory=list)
     raw: dict = field(default_factory=dict, repr=False)
+    #: The amount to spend, on an order sized in the quote currency instead of
+    #: in units. Such an order has no base size until it fills, so ``qty`` is
+    #: only what has filled so far: 0 there does not mean an empty order.
+    quote_qty: float | None = None
 
     @property
     def _state(self) -> str:
@@ -90,6 +94,15 @@ class Order:
             'partiallyfilled',
             'held',
             'calculated',
+            # Coinbase PENDING / QUEUED / CANCEL_QUEUED, Kraken pending,
+            # Kraken Futures placed / untouched, OKX live / pause
+            'pending',
+            'queued',
+            'cancelqueued',
+            'placed',
+            'untouched',
+            'live',
+            'pause',
         )
 
     @property
@@ -106,6 +119,8 @@ class Order:
             'doneforday',
             'replaced',
             'stopped',
+            'failed',
+            'mmpcanceled',
         )
 
 

@@ -201,3 +201,53 @@ class FakeCcxt:
             'price': price,
             'status': 'open',
         }
+
+
+# ── a fake HTTP transport for the venues that speak REST directly ───────────
+
+
+class FakeTransport:
+    """Records each request and answers from a table of routes.
+
+    A route key is a substring of the URL; its value is a JSON-able payload,
+    a ``(status, payload)`` pair, an exception to raise, or a callable taking
+    the recorded call and returning any of those.
+    """
+
+    def __init__(self, routes=None):
+        self.routes = dict(routes or {})
+        self.calls = []
+
+    def __call__(self, method, url, headers, body, timeout):
+        import json
+        import urllib.parse
+
+        parsed = urllib.parse.urlsplit(url)
+        call = types.SimpleNamespace(
+            method=method,
+            url=url,
+            host=parsed.netloc,
+            path=parsed.path,
+            query=dict(urllib.parse.parse_qsl(parsed.query)),
+            headers=dict(headers),
+            body=body,
+            form=dict(urllib.parse.parse_qsl((body or b'').decode()))
+            if body and not body.startswith((b'{', b'['))
+            else {},
+            json=json.loads(body) if body and body.startswith((b'{', b'[')) else None,
+        )
+        self.calls.append(call)
+        for key, answer in self.routes.items():
+            if key in url:
+                if callable(answer):
+                    answer = answer(call)
+                if isinstance(answer, BaseException):
+                    raise answer
+                status, payload = answer if isinstance(answer, tuple) else (200, answer)
+                raw = payload if isinstance(payload, bytes) else json.dumps(payload)
+                return status, raw if isinstance(raw, bytes) else raw.encode()
+        raise AssertionError('no fake route for %s %s' % (method, url))
+
+    def sent(self, fragment):
+        """Every recorded call whose URL contains ``fragment``."""
+        return [c for c in self.calls if fragment in c.url]

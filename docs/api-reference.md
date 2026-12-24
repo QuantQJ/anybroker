@@ -43,11 +43,19 @@ tradovate = open_venue(
     "tradovate", Env.PAPER, credential_path="/secure/key.json", account="DEMO1234"
 )
 alpaca = open_venue("alpaca", Env.PAPER, api_key="...", secret_key="...")
-exchange = open_venue("krakenfutures", Env.PAPER, api_key="...", secret="...")
+coinbase = open_venue("coinbase", Env.LIVE, credential_path="/secure/cdp_api_key.json")
+kraken = open_venue("kraken", Env.LIVE, api_key="...", api_secret="...")
+kraken_futures = open_venue("krakenfutures", Env.PAPER, api_key="...", api_secret="...")
+okx = open_venue("okx", Env.PAPER, api_key="...", api_secret="...", passphrase="...")
+tradier = open_venue("tradier", Env.PAPER, token="...", account_id="VA000000")
+exchange = open_venue("binance", Env.LIVE, api_key="...", secret="...")  # through CCXT
+ccxt_kraken = open_venue("ccxt:kraken", Env.LIVE, api_key="...", secret="...")
 ```
 
 `Env` is required. A CCXT venue without sandbox support raises
-`UnsupportedError` when asked for `Env.PAPER`.
+`UnsupportedError` when asked for `Env.PAPER`, as do Coinbase and Kraken spot,
+which have no paper environment. Coinbase, Kraken, Kraken Futures and OKX are
+native venues; see [native crypto venues](native-crypto-venues.md).
 
 ## Orders
 
@@ -149,7 +157,7 @@ mypy src --ignore-missing-imports
 ```
 
 CI runs tests on Python 3.10–3.13, lint, type checking, and package builds.
-Tradier, TradeStation, and market-data streaming are not implemented.
+TradeStation and market-data streaming are not implemented.
 
 ## Licence
 
