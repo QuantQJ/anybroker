@@ -27,6 +27,11 @@ and holds no account, so ``Env.PAPER`` raises.
 that already exists instead of creating a second, which backs up the check in
 ``Venue.place``.
 
+**An order lands in the portfolio the key belongs to.** Coinbase takes no
+portfolio on an order from a CDP key, so the account and positions are read from
+that same portfolio. ``portfolio_uuid`` can name another one to read, and then
+nothing is sent: the order would land somewhere other than the account you see.
+
 A spot holding is a balance, so a spot position is the balance of the base
 currency, named as the product against ``quote_currency``. A futures position
 is whole contracts on a product such as ``BIT-27NOV26-CDE``, read from the
@@ -148,7 +153,9 @@ class CoinbaseVenue(Venue):
         self._api_key = api_key
         self._api_secret = api_secret
         self._credential_path = credential_path
-        self._portfolio_uuid = portfolio_uuid
+        self._named_portfolio = str(portfolio_uuid) if portfolio_uuid else ''
+        self._portfolio_uuid = self._named_portfolio
+        self._key_portfolio_uuid: str | None = None
         self.quote_currency = str(quote_currency).upper()
 
     # ── lifecycle ───────────────────────────────────────────────────────────
@@ -226,9 +233,42 @@ class CoinbaseVenue(Venue):
 
     # ── reads ───────────────────────────────────────────────────────────────
 
+    def _key_portfolio(self) -> str:
+        """The portfolio this key trades, or '' when Coinbase does not say."""
+        if self._key_portfolio_uuid is None:
+            try:
+                response = self._guard(self.client.get_api_key_permissions)
+            except TransportError as exc:
+                exc.ambiguous = False  # a read, even on the way to an order
+                raise
+            self._key_portfolio_uuid = str(_d(response).get('portfolio_uuid') or '')
+        return self._key_portfolio_uuid
+
+    def _require_key_portfolio(self) -> None:
+        """Refuse to trade when the order would land outside what is read."""
+        named = self._named_portfolio
+        if named and named != self._key_portfolio():
+            raise ConfigError(
+                '%s, and Coinbase puts an order in the portfolio its key '
+                'belongs to. Nothing was sent; use a key made for the '
+                'portfolio_uuid you named, or leave it out.'
+                % (
+                    'this key belongs to another portfolio'
+                    if self._key_portfolio()
+                    else 'Coinbase did not say which portfolio this key belongs to'
+                ),
+                venue=self.name,
+            )
+
     def _portfolio(self) -> str:
-        """The portfolio this venue reads: the one named, else Coinbase's DEFAULT."""
+        """The portfolio this venue reads: the one named, else the key's own.
+
+        Coinbase's DEFAULT is the fallback when it names none for the key.
+        """
         if self._portfolio_uuid:
+            return self._portfolio_uuid
+        if self._key_portfolio():
+            self._portfolio_uuid = self._key_portfolio()
             return self._portfolio_uuid
         portfolios = _d(self._guard(self.client.get_portfolios)).get('portfolios') or []
         chosen = None
@@ -370,6 +410,7 @@ class CoinbaseVenue(Venue):
         product_id = str(spec.symbol).upper()
         configuration = self._order_configuration(spec)
         client_order_id = str(spec.client_order_id or uuid.uuid4())
+        self._require_key_portfolio()
         self._persist_submission_symbol(spec, product_id)
         response = _d(
             self._guard(
@@ -397,6 +438,7 @@ class CoinbaseVenue(Venue):
             stop_price=_opt(body.get('stop_price')),
             client_order_id=str(accepted.get('client_order_id') or client_order_id),
             raw={'response': response},
+            quote_qty=_opt(body.get('quote_size')),
         )
 
     def _order_configuration(self, spec) -> dict:
@@ -511,6 +553,7 @@ class CoinbaseVenue(Venue):
         if position is None or position.is_flat:
             raise NotFoundError('no open position in %s' % product_id, venue=self.name)
         if 'futures_position' in position.raw:
+            self._require_key_portfolio()
             client_order_id = str(uuid.uuid4())
             response = _d(
                 self._guard(
@@ -619,20 +662,24 @@ def _order_of(raw, venue) -> Order:
             name, body = key, _d(configuration[key])
             break
     side = str(item.get('side') or '').upper()
+    filled = _f(item.get('filled_size'))
+    quote_qty = _opt(body.get('quote_size'))
     return Order(
         id=str(item.get('order_id') or ''),
         venue=venue,
         symbol=str(item.get('product_id') or ''),
         side={'BUY': Side.BUY, 'SELL': Side.SELL}.get(side),
-        qty=_f(body.get('base_size')),
+        # Sized by amount spent: the only base size there is is what filled.
+        qty=_f(body.get('base_size')) if quote_qty is None else filled,
         order_type=COINBASE_ORDER_CONFIGURATIONS.get(name),
         status=str(item.get('status') or ''),
-        filled_qty=_f(item.get('filled_size')),
+        filled_qty=filled,
         avg_fill_price=_f(item.get('average_filled_price')),
         limit_price=_opt(body.get('limit_price')),
         stop_price=_opt(body.get('stop_price') or body.get('stop_trigger_price')),
         client_order_id=item.get('client_order_id') or None,
         raw={'order': item},
+        quote_qty=quote_qty,
     )
 
 

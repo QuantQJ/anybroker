@@ -74,6 +74,7 @@ class FakeCoinbase:
         self.edited = []
         self.closed = []
         self.list_calls = []
+        self.breakdowns = []
         self._spot = list(spot_positions)
         self._futures = list(futures)
         self._orders = list(orders)
@@ -82,6 +83,17 @@ class FakeCoinbase:
         self.cancel_result = {'success': True, 'order_id': 'x'}
         self.edit_response = {'success': True}
         self.futures_raises = None
+        self.key_portfolio = 'pf-default'
+        self.permissions_raise = None
+        self.permission_reads = 0
+
+    def get_api_key_permissions(self):
+        self.permission_reads += 1
+        if self.permissions_raise:
+            raise self.permissions_raise
+        return Response(
+            can_view=True, can_trade=True, portfolio_uuid=self.key_portfolio
+        )
 
     def get_portfolios(self):
         return Response(
@@ -92,7 +104,7 @@ class FakeCoinbase:
         )
 
     def get_portfolio_breakdown(self, portfolio_uuid):
-        assert portfolio_uuid == 'pf-default'
+        self.breakdowns.append(portfolio_uuid)
         return Response(
             breakdown={
                 'portfolio_balances': {
@@ -216,6 +228,36 @@ def test_quote_size_replaces_base_size_and_never_accompanies_it():
     assert client.created[0]['order_configuration'] == {
         'market_market_ioc': {'quote_size': '250.00'}
     }
+
+
+def spend(amount):
+    return OrderSpec(
+        'BTC-USD', Side.BUY, 1, OrderType.MARKET, extra={'quote_size': amount}
+    )
+
+
+def test_an_order_sized_by_amount_spent_says_so_while_it_is_pending():
+    v, _ = venue()
+    order = v.place(spend('250.00'))
+    assert order.is_working and order.quote_qty == 250.0
+    # The base size is not known until it fills, and is not the spec's qty.
+    assert order.qty == 0.0
+    assert v.market('ETH-USD', Side.BUY, 2).quote_qty is None
+
+
+def test_an_order_sized_by_amount_spent_has_the_size_it_filled():
+    v, _ = venue(
+        orders=[
+            resting(
+                'spent',
+                {'market_market_ioc': {'quote_size': '250.00'}},
+                status='FILLED',
+                filled_size='0.0041',
+            )
+        ]
+    )
+    order = v.get_order('spent')
+    assert (order.quote_qty, order.qty, order.filled_qty) == (250.0, 0.0041, 0.0041)
 
 
 @pytest.mark.parametrize(
@@ -373,12 +415,71 @@ def test_a_dropped_connection_is_ambiguous():
 # ── reads ───────────────────────────────────────────────────────────────────
 
 
-def test_the_account_is_the_default_portfolio():
-    v, _ = venue()
+def test_the_account_is_the_portfolio_the_key_belongs_to():
+    v, client = venue()
     account = v.get_account()
+    assert client.breakdowns == ['pf-default']
     assert account.id == 'pf-default'
     assert account.equity == 25000.5 and account.cash == 4000.0
     assert account.open_pnl == -12.0 and account.currency == 'USD'
+
+
+def test_a_key_for_another_portfolio_reads_that_one_and_not_the_default():
+    v, client = venue()
+    client.key_portfolio = 'pf-other'
+    assert v.get_account().id == 'pf-other'
+    assert client.breakdowns == ['pf-other']
+
+
+def test_the_default_portfolio_is_read_when_coinbase_names_none_for_the_key():
+    v, client = venue()
+    client.key_portfolio = None
+    assert v.get_account().id == 'pf-default'
+    v.market('BTC-USD', Side.BUY, 1)
+    assert len(client.created) == 1
+
+
+BIT_LONG = {
+    'product_id': 'BIT-27NOV26-CDE',
+    'side': 'LONG',
+    'number_of_contracts': '2',
+}
+
+
+@pytest.mark.parametrize('key_portfolio', ['pf-default', None])
+def test_nothing_is_sent_when_the_key_trades_another_portfolio(key_portfolio):
+    client = FakeCoinbase(futures=[BIT_LONG], spot_positions=[spot('BTC', '0.5')])
+    client.key_portfolio = key_portfolio
+    v = CoinbaseVenue(Env.LIVE, client=client, portfolio_uuid='pf-other')
+    for send in (
+        lambda: v.market('BTC-USD', Side.BUY, 1, client_order_id='once'),
+        lambda: v.flatten('BIT-27NOV26-CDE'),
+        lambda: v.flatten('BTC-USD'),
+    ):
+        with pytest.raises(ConfigError, match='portfolio'):
+            send()
+    assert client.created == [] and client.closed == [] and v.submissions() == {}
+
+
+def test_a_named_portfolio_that_is_the_keys_own_trades_and_is_checked_once():
+    client = FakeCoinbase()
+    client.key_portfolio = 'pf-other'
+    v = CoinbaseVenue(Env.LIVE, client=client, portfolio_uuid='pf-other')
+    v.market('BTC-USD', Side.BUY, 1)
+    v.market('BTC-USD', Side.BUY, 2)
+    assert len(client.created) == 2 and client.permission_reads == 1
+
+
+def test_a_failed_portfolio_check_leaves_nothing_unresolved():
+    client = FakeCoinbase()
+    v = CoinbaseVenue(Env.LIVE, client=client, portfolio_uuid='pf-default')
+    client.permissions_raise = ConnectionError('reset')
+    with pytest.raises(TransportError) as caught:
+        v.market('BTC-USD', Side.BUY, 1, client_order_id='once')
+    assert not caught.value.ambiguous and v.unresolved() == []
+    client.permissions_raise = None
+    v.market('BTC-USD', Side.BUY, 1, client_order_id='once')
+    assert len(client.created) == 1
 
 
 def test_spot_positions_are_non_cash_balances_named_as_products():
@@ -585,6 +686,7 @@ def test_every_call_the_venue_makes_exists_on_the_sdk_with_those_arguments():
         'list_orders': {'order_status', 'cursor'},
         'get_order': {'order_id'},
         'get_best_bid_ask': {'product_ids'},
+        'get_api_key_permissions': set(),
         'get_portfolios': set(),
         'get_portfolio_breakdown': {'portfolio_uuid'},
         'list_futures_positions': set(),
