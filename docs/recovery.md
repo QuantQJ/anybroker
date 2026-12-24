@@ -18,8 +18,9 @@ with open_venue(
 Enabling persistence reads the broker account; it does not place an order.
 Reuse the same local file after every restart. The scope includes venue,
 environment and the selected account identity reported by the adapter. Tradovate,
-Alpaca and IBKR are supported. CCXT adapters do not currently expose a sufficiently
-specific account identity for this feature, so enabling it there raises.
+Alpaca, IBKR, Coinbase, OKX and Tradier are supported. CCXT adapters, Kraken spot and
+Kraken Futures do not currently expose a sufficiently specific account identity for this
+feature, so enabling it there raises.
 
 The default without `enable_persistence` remains in-memory tracking. The SQLite
 registry is separate from the webhook event journal; enabling a webhook server

@@ -53,12 +53,13 @@ TRAILING_FORMS = frozenset({'amount', 'percent'})
 
 
 #: Venues whose account identity is stable enough to scope a registry by.
+#: Not Kraken Futures: it calls every multi-collateral account ``flex``, so two
+#: accounts would share one scope and block each other's orders.
 _PERSISTENT_VENUES = (
     'tradovate',
     'alpaca',
     'ibkr',
     'coinbase',
-    'krakenfutures',
     'okx',
     'tradier',
 )
@@ -337,7 +338,9 @@ class Venue:
             raise ConfigError('enable persistence once, before submitting orders')
         if self.name not in _PERSISTENT_VENUES:
             raise UnsupportedError(
-                'persistent account identity is supported for native brokers only'
+                'persistence is not available on %s: it does not report an '
+                'account id that tells one account from another' % self.name,
+                venue=self.name,
             )
         if getattr(self, 'state_path', None) is not None:
             raise ConfigError(
