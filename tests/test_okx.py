@@ -463,9 +463,143 @@ def test_get_order_asks_with_the_instid_it_remembered():
     assert order.is_done and order.avg_fill_price == 10.0
 
 
-def test_get_order_is_none_for_an_id_okx_has_nothing_pending_for():
-    v, _ = venue(pending())
+def test_get_order_is_none_for_an_id_okx_does_not_have():
+    v, _ = venue({**pending(), '/api/v5/trade/fills': ok(), ALGO + '?': NO_ORDER})
     assert v.get_order('nope') is None
+
+
+FILLED = {
+    'ordId': 'ord-7',
+    'instId': 'BTC-USDT',
+    'side': 'buy',
+    'ordType': 'limit',
+    'sz': '1',
+    'px': '10',
+    'accFillSz': '1',
+    'avgPx': '10',
+    'state': 'filled',
+    'clOrdId': 'once',
+}
+NO_ORDER = err('51603', 'Order does not exist')
+
+
+def test_a_finished_order_is_read_when_you_name_its_symbol():
+    v, transport = venue({ORDER + '?': ok({**FILLED, 'state': 'canceled'})})
+    order = v.get_order('ord-7', symbol='BTC-USDT')
+    assert order.status == 'canceled' and order.symbol == 'BTC-USDT'
+    assert [c.query for c in transport.calls] == [
+        {'instId': 'BTC-USDT', 'ordId': 'ord-7'}
+    ]
+
+
+def test_a_filled_order_is_found_through_its_fills():
+    v, transport = venue(
+        {
+            **pending(),
+            '/api/v5/trade/fills': ok({'ordId': 'ord-7', 'instId': 'BTC-USDT'}),
+            ORDER + '?': ok(FILLED),
+        }
+    )
+    order = v.get_order('ord-7')
+    assert order.is_done and order.filled_qty == 1.0
+    assert transport.sent('/trade/fills')[0].query == {'ordId': 'ord-7'}
+
+
+def test_a_fill_of_some_other_order_names_no_symbol():
+    v, transport = venue(
+        {
+            **pending(),
+            '/api/v5/trade/fills': ok({'ordId': 'ord-8', 'instId': 'ETH-USDT'}),
+            ALGO + '?': NO_ORDER,
+        }
+    )
+    assert v.get_order('ord-7') is None
+    assert transport.sent(ORDER + '?') == []
+
+
+def test_a_finished_algo_order_is_read_by_its_algoid():
+    v, _ = venue(
+        {
+            **pending(),
+            '/api/v5/trade/fills': ok(),
+            ALGO + '?': ok(
+                {
+                    'algoId': 'algo-7',
+                    'instId': 'BTC-USDT',
+                    'side': 'sell',
+                    'ordType': 'trigger',
+                    'sz': '1',
+                    'triggerPx': '9',
+                    'ordPx': '-1',
+                    'state': 'canceled',
+                }
+            ),
+        }
+    )
+    order = v.get_order('algo-7')
+    assert order.is_done and order.order_type is OrderType.STOP
+
+
+@pytest.mark.parametrize('state', ['filled', 'canceled'])
+def test_an_unanswered_order_is_reconciled_after_a_restart(state, tmp_path):
+    account = {
+        '/api/v5/account/config': ok({'uid': '44705892343619584'}),
+        '/api/v5/account/balance': ok({'details': []}),
+    }
+    path = tmp_path / 'state.db'
+    first, _ = venue({**account, ORDER: err('50004', 'timeout', 400)})
+    first.enable_persistence(path)
+    with pytest.raises(TransportError):
+        first.limit('BTC-USDT', Side.BUY, 1, 10.0, client_order_id='once')
+
+    second, transport = venue(
+        {
+            **account,
+            **pending(),
+            '/api/v5/trade/fills': ok(),
+            ORDER + '?': ok({**FILLED, 'state': state}),
+        }
+    )
+    second.enable_persistence(path)
+    assert second.reconcile('once', order_id='ord-7').state == 'submitted'
+    assert second.unresolved() == []
+    # Its symbol is on record now, so a plain read finds it as well.
+    assert second.get_order('ord-7').status == state
+    assert [c for c in transport.calls if c.method == 'POST'] == []
+
+
+def test_cancel_and_amend_reach_an_order_the_pending_list_left_out():
+    v, transport = venue(
+        {
+            **pending(),
+            '/api/v5/trade/cancel-order': ok({'ordId': 'ord-7', 'sCode': '0'}),
+            '/api/v5/trade/amend-order': ok({'ordId': 'ord-7', 'sCode': '0'}),
+            ORDER + '?': ok({**FILLED, 'state': 'live'}),
+        }
+    )
+    v.modify('ord-7', symbol='BTC-USDT', limit_price=11)
+    v.cancel('ord-7', symbol='BTC-USDT')
+    amend, cancel = [c.json for c in transport.calls if c.method == 'POST']
+    assert amend == {'instId': 'BTC-USDT', 'ordId': 'ord-7', 'newPx': '11'}
+    assert cancel == {'instId': 'BTC-USDT', 'ordId': 'ord-7'}
+
+
+def test_cancel_with_a_symbol_still_sends_a_stop_to_the_algo_book():
+    stop = {
+        'algoId': 'algo-7',
+        'instId': 'BTC-USDT',
+        'side': 'sell',
+        'ordType': 'trigger',
+        'state': 'live',
+    }
+    v, transport = venue(
+        {
+            **pending(algos=[stop]),
+            '/api/v5/trade/cancel-algos': ok({'algoId': 'algo-7', 'sCode': '0'}),
+        }
+    )
+    v.cancel('algo-7', symbol='BTC-USDT')
+    assert posted(transport).path == '/api/v5/trade/cancel-algos'
 
 
 # ── cancel, amend, flatten ──────────────────────────────────────────────────

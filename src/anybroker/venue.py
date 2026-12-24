@@ -223,6 +223,10 @@ class Venue:
                 return order
         return None
 
+    def _read_order(self, order_id, symbol) -> Any:
+        """Read an order whose symbol is on record, for a venue that needs it."""
+        return self.get_order(order_id)
+
     def get_quote(self, symbol) -> Quote:
         """The current bid and ask, where the venue offers them.
 
@@ -411,7 +415,7 @@ class Venue:
         wanted = str(order_id or submission.order_id or '')
         if not wanted:
             raise ConfigError('find the broker order ID from orders and fills first')
-        order = self.get_order(wanted)
+        order = self._read_order(wanted, submission.symbol)
         if order is None or str(order.id) != wanted:
             raise NotFoundError('broker order not found; intent remains unresolved')
         if order.symbol != submission.symbol:
