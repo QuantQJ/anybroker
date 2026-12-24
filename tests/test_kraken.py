@@ -158,6 +158,26 @@ def test_good_til_date_sends_expiretm_as_written():
     assert form['timeinforce'] == 'GTD' and form['expiretm'] == '+3600'
 
 
+@pytest.mark.parametrize('tif', [TimeInForce.DAY, TimeInForce.GTC, TimeInForce.IOC])
+def test_a_market_order_sends_no_time_in_force(tif):
+    v, transport = venue()
+    v.market('XBTUSD', Side.BUY, 1, time_in_force=tif)
+    form = added(transport)
+    assert 'timeinforce' not in form and 'expiretm' not in form
+
+
+@pytest.mark.parametrize(
+    'tif, good_til', [(TimeInForce.FOK, None), (TimeInForce.GTD, '+3600')]
+)
+def test_a_market_order_is_not_sent_without_the_time_in_force_it_asked_for(
+    tif, good_til
+):
+    v, transport = venue()
+    with pytest.raises(UnsupportedError, match='market order'):
+        v.market('XBTUSD', Side.BUY, 1, time_in_force=tif, good_til=good_til)
+    assert transport.calls == []
+
+
 def test_a_stop_loss_puts_the_trigger_in_price():
     v, transport = venue()
     v.stop('XBTUSD', Side.SELL, 0.1, 59000.0)

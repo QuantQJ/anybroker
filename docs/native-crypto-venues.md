@@ -53,6 +53,10 @@ venue.limit("BTC-USD", Side.BUY, 0.01, 61250.0)
 - A stop is a stop-limit with a `stop_direction`: `STOP_DIRECTION_STOP_UP` for a buy,
   `STOP_DIRECTION_STOP_DOWN` for a sell.
 - `extra={"quote_size": "250.00"}` on a market order buys by amount spent; it replaces `base_size`.
+  The returned order carries that amount as `quote_qty`. Its `qty` is the base size filled so far, so it is
+  0 while the order is pending.
+- Coinbase puts an order in the portfolio its key belongs to, and that is the portfolio read by default.
+  `portfolio_uuid` can name another one to read; orders and `flatten()` are then refused with `ConfigError`.
 - A spot position is the balance of the base currency, named as the product against
   `quote_currency` (`USD` by default). A futures position is whole contracts, closed
   by `flatten()` through Coinbase's close-position call.
@@ -70,6 +74,8 @@ venue.stop_limit("XBTUSD", Side.SELL, 0.01, limit_price=58900.0, stop_price=5900
 - `price` is the limit price of a `limit` order and the trigger price of every stop;
   `price2` is the limit price of a `stop-loss-limit`.
 - A trailing offset is written `+250` for a price distance and `+1.5%` for a percentage.
+- A market order executes on arrival and can fill in part. It accepts `DAY`, `GTC` and `IOC`, which
+  change nothing, and refuses `FOK` and `GTD`.
 - A good-til-date order sends `good_til` as Kraken's `expiretm`: a unix timestamp, or `+<n>` seconds.
 - Errors arrive with HTTP 200 as strings such as `EOrder:Insufficient funds` and are
   classified by their prefix.
@@ -114,6 +120,9 @@ venue.trailing_stop("BTC-USDT-SWAP", Side.SELL, 1, trail_percent=1.5)
 - Stops and trailing stops are algo orders with an `algoId`. They are listed and
   cancelled like any other order; they are not amended.
 - `trail_percent=1.5` is sent as `callbackRatio: 0.015`.
+- OKX needs the instrument to read, cancel or amend an order. The venue knows it for its own orders,
+  including ones restored from the submission registry, and finds it for pending orders and for orders
+  that filled in the last three days. For anything else pass it: `get_order(order_id, symbol="BTC-USDT")`.
 - `clOrdId` takes letters and digits only, up to 32. Anything else is refused before sending.
 - `Env.PAPER` adds `x-simulated-trading: 1` to every request.
 - Codes OKX documents as proving nothing about the outcome (50004, 51149) are raised

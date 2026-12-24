@@ -159,6 +159,19 @@ class CcxtVenue(Venue):
     def exchange(self) -> Any:
         return self._exchange
 
+    def enable_persistence(self, path) -> Venue:
+        """Refused, whatever the exchange is called.
+
+        ``ccxt:okx`` carries the same name as the native OKX venue, but the
+        account id ccxt gives is the exchange id, so every account there would
+        share one registry scope and block or satisfy each other's orders.
+        """
+        raise UnsupportedError(
+            'persistent account identity is supported for native brokers only; '
+            'ccxt does not say which account this is',
+            venue=self.name,
+        )
+
     # ── reads ───────────────────────────────────────────────────────────────
     def get_account(self) -> Account:
         data = self._call(self._exchange.fetch_balance)

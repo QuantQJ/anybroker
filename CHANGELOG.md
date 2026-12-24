@@ -10,6 +10,11 @@
 - **Changed:** `open_venue('coinbase' | 'kraken' | 'krakenfutures' | 'okx', ...)` now returns the native venue, whose secret argument is `api_secret` (OKX also takes `passphrase`). The CCXT version of any exchange remains available as `open_venue('ccxt:<id>', ...)`.
 - `available()` lists the standard-library venues as always ready.
 - Opt-in SQLite submission tracking also accepts Coinbase, Kraken Futures, OKX and Tradier.
+- `enable_persistence` is refused on every CCXT venue, including `ccxt:okx`, `ccxt:coinbase` and `ccxt:krakenfutures`, whose names match a native venue but whose account ids are not specific to an account.
+- Kraken spot refuses a fill-or-kill or good-til-date market order, which it could not honour.
+- OKX reads finished orders after a restart: through the recorded submission, the order's recent fills, or `symbol=` on `get_order`, `cancel` and `modify`.
+- Coinbase reads the portfolio its key trades, and sends nothing when `portfolio_uuid` names a different one.
+- `Order.quote_qty` carries the amount to spend on a Coinbase order sized with `quote_size`; `qty` is what has filled so far.
 - Order status words used by these exchanges (`pending`, `queued`, `placed`, `untouched`, `live`, `pause`, `failed`) are recognised as working or done.
 
 ## 0.2.2 — 2026-12-03

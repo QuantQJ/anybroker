@@ -32,7 +32,9 @@ margin; derivatives need ``cross`` or ``isolated``. Set it once on the venue or
 per order through ``extra``.
 
 **Every cancel and amend needs the ``instId``.** The venue remembers it for
-orders it placed and finds it in the pending lists for any other.
+orders it placed and finds it in the pending lists for any other. An order that
+is in neither -- finished, or from an earlier session -- is reached by naming its
+``symbol``; one that filled in the last three days is found through its fills.
 
 **Paper is OKX demo trading**: the same host with the header
 ``x-simulated-trading: 1`` and demo keys. A venue built for ``Env.PAPER``
@@ -390,36 +392,70 @@ class OkxVenue(Venue):
             self._algo_ids.add(order.id)
         return order
 
-    def _inst_id(self, order_id) -> str:
-        """The ``instId`` OKX needs alongside an order id."""
+    def _recorded_symbol(self, order_id) -> str:
+        """The symbol of a submission recorded against this order id, if any."""
+        for submission in self._submissions.values():
+            if submission.order_id == order_id:
+                return submission.symbol
+        return ''
+
+    def _inst_id(self, order_id, symbol=None) -> str:
+        """The ``instId`` OKX needs alongside an order id, to change the order.
+
+        The pending lists are read even when the symbol is given: they are what
+        tells an algo order from an ordinary one.
+        """
         key = str(order_id)
         if key not in self._inst_ids:
             self.list_orders()
-        if key not in self._inst_ids:
+        found = self._inst_ids.get(key) or symbol or self._recorded_symbol(key)
+        if not found:
             raise NotFoundError(
                 'OKX has no pending order %s, and needs its instId to look '
-                'any further' % key,
+                'any further; pass symbol=' % key,
                 venue=self.name,
             )
-        return self._inst_ids[key]
+        return str(found)
 
-    def get_order(self, order_id) -> Any:
+    def _filled_inst_id(self, order_id) -> str:
+        """The ``instId`` from the order's own recent fills, which need no symbol."""
+        for fill in self._request('GET', '/api/v5/trade/fills', {'ordId': order_id}):
+            if str(fill.get('ordId') or '') == order_id:
+                return str(fill.get('instId') or '')
+        return ''
+
+    def get_order(self, order_id, symbol=None) -> Any:
+        """One order, working or finished.
+
+        OKX reads a finished order only with its ``instId``. That comes from
+        this venue's own record of the order, from ``symbol``, from the pending
+        lists or from the order's fills over the last three days. Name the
+        ``symbol`` for an order from another session that was cancelled unfilled;
+        nothing else here can find that one, and the answer without it is None.
+        """
         key = str(order_id)
-        try:
-            inst_id = self._inst_id(key)
-        except NotFoundError:
-            return None
-        if key in self._algo_ids:
-            path, params = '/api/v5/trade/order-algo', {'algoId': key}
-            convert = _algo_order_of
-        else:
-            path, params = '/api/v5/trade/order', {'instId': inst_id, 'ordId': key}
-            convert = _order_of
+        inst_id = self._inst_ids.get(key) or symbol or self._recorded_symbol(key)
+        if not inst_id:
+            self.list_orders()
+            inst_id = self._inst_ids.get(key) or self._filled_inst_id(key)
+        if inst_id and key not in self._algo_ids:
+            params = {'instId': str(inst_id), 'ordId': key}
+            order = self._read_one('/api/v5/trade/order', params, _order_of)
+            if order is not None or key in self._inst_ids:
+                return order
+        return self._read_one(
+            '/api/v5/trade/order-algo', {'algoId': key}, _algo_order_of
+        )
+
+    def _read_one(self, path, params, convert) -> Any:
         try:
             found = self._request('GET', path, params)
         except NotFoundError:
             return None
-        return convert(found[0], self.name) if found else None
+        return self._remember(convert(found[0], self.name)) if found else None
+
+    def _read_order(self, order_id, symbol) -> Any:
+        return self.get_order(order_id, symbol=symbol)
 
     def get_quote(self, symbol) -> Quote:
         found = self._request(
@@ -558,9 +594,9 @@ class OkxVenue(Venue):
         body.update(spec.extra or {})
         return body
 
-    def cancel(self, order_id) -> Any:
+    def cancel(self, order_id, symbol=None) -> Any:
         key = str(order_id)
-        inst_id = self._inst_id(key)
+        inst_id = self._inst_id(key, symbol)
         if key in self._algo_ids:
             self._request(
                 'POST',
@@ -576,9 +612,12 @@ class OkxVenue(Venue):
         return Order(id=key, venue=self.name, symbol=inst_id, status='canceled')
 
     def modify(self, order_id, **changes) -> Any:
-        """OKX's ``amend-order``: ``newSz`` is the new total size, ``newPx`` the price."""
+        """OKX's ``amend-order``: ``newSz`` is the new total size, ``newPx`` the price.
+
+        ``symbol`` says which instrument the order is on; it is not a change.
+        """
         key = str(order_id)
-        inst_id = self._inst_id(key)
+        inst_id = self._inst_id(key, changes.pop('symbol', None))
         if key in self._algo_ids:
             raise UnsupportedError(
                 'this venue does not amend OKX algo orders; cancel and replace',
@@ -595,7 +634,7 @@ class OkxVenue(Venue):
                 )
             body[mapping[name]] = _s(value)
         self._request('POST', '/api/v5/trade/amend-order', body=body)
-        return self.get_order(key) or Order(
+        return self.get_order(key, symbol=inst_id) or Order(
             id=key, venue=self.name, symbol=inst_id, status='live'
         )
 
