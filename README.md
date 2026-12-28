@@ -39,7 +39,9 @@ python -m pip install "anybroker[tradovate]==0.3.0"
 ```
 
 The package installs the library. To run the repository examples, follow the clone
-walkthrough below, which selects the matching release tag.
+walkthrough below, which selects the matching release tag. If PyPI does not yet list
+the pinned version, use the clone walkthrough instead; it installs the same version
+from that tag.
 
 ## First run: no account or credentials
 
@@ -56,8 +58,12 @@ python examples/demo.py preview
 python examples/offline_strategy.py
 ```
 
-Windows: create the environment with `py -3.12 -m venv .venv`, then activate it with
-`.venv\Scripts\Activate.ps1` in PowerShell. Subsequent `python` commands are the same.
+Windows: create the environment with `py -3.12 -m venv .venv` and activate it with
+`.\.venv\Scripts\Activate.ps1` in PowerShell; subsequent `python` commands are the
+same. If PowerShell blocks scripts (for example under the `Restricted` execution
+policy), skip activation and use `.\.venv\Scripts\python.exe` in place of `python`,
+and `.\.venv\Scripts\python.exe -m anybroker` in place of `anybroker`. See the
+[start-here troubleshooting](docs/start-here.md#if-installation-gets-stuck).
 
 `preview` prints JSON with `"mode": "offline"`, `"submitted": false`, and an order
 for the invented symbol `SYNTHETIC`. It does not authenticate or contact a broker.
