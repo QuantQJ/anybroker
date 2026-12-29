@@ -6,6 +6,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import urllib.parse
 
 import pytest
@@ -513,6 +514,7 @@ def test_keys_come_from_the_environment(monkeypatch):
     assert KrakenVenue(Env.LIVE)._resolve_keys() == ('env-key', SECRET)
 
 
+@pytest.mark.skipif(os.name == 'nt', reason='Windows has no POSIX mode bits')
 def test_a_key_file_others_can_read_is_refused(tmp_path):
     path = tmp_path / 'kraken.json'
     path.write_text(json.dumps({'KRAKEN_API_KEY': 'k', 'KRAKEN_API_SECRET': SECRET}))

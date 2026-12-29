@@ -13,6 +13,7 @@ import re
 import secrets
 import urllib.parse
 
+from .._files import shared_mode
 from ..errors import ConfigError as _BrokerConfigError
 from .alert import TRADINGVIEW_IPS
 
@@ -51,7 +52,8 @@ def _looks_like_path(text) -> bool:
     if text.startswith(('~/', './', '../')):
         return True
     # Two separators means there is a directory, not just a prefixed token.
-    return text.startswith(os.sep) and text.count(os.sep) >= 2
+    # Always '/', not os.sep: the answer must not depend on the machine.
+    return text.startswith('/') and text.count('/') >= 2
 
 
 def _url_secrets(text) -> list:
@@ -297,8 +299,8 @@ class Config:
         path = pathlib.Path(path).expanduser()
         if not path.exists():
             raise ConfigError('no config file at %s' % path)
-        mode = path.stat().st_mode & 0o777
-        if mode & 0o077:
+        mode = shared_mode(path)
+        if mode is not None:
             raise ConfigError(
                 '%s is readable by others (mode %o); it holds the secret. '
                 'Run: chmod 600 %s' % (path, mode, path)

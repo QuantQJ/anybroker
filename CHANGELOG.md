@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Read credential files and the anyhook `--config` file on Windows. The permission check tested POSIX mode bits, which Windows reports as 666 for every file, so all of them were refused. On Windows the check is now skipped: access there is set by the file's ACL, which is not checked. macOS and Linux still refuse a file others can read.
+- Run the tests on Windows in CI.
+
 ## 0.3.0 — 2026-12-07
 
 - Add native venues for Coinbase Advanced Trade (spot and US futures), Kraken spot, Kraken Futures and OKX. Each one sends that exchange's own order types, field names, times in force and identifiers, signs requests the way the exchange documents, and classifies the exchange's own error codes.

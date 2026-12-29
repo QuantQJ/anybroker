@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
@@ -512,6 +513,7 @@ def test_no_token_says_how_to_supply_one(monkeypatch):
         TradierVenue(Env.PAPER)._resolve_token()
 
 
+@pytest.mark.skipif(os.name == 'nt', reason='Windows has no POSIX mode bits')
 def test_the_key_file_supplies_the_token_and_the_account(tmp_path):
     path = tmp_path / 'tradier.json'
     path.write_text(json.dumps({'TRADIER_TOKEN': 't', 'TRADIER_ACCOUNT_ID': 'VA9'}))

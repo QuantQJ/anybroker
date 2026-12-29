@@ -16,6 +16,7 @@ import sqlite3
 import threading
 import time
 
+from .._files import shared_mode
 from .alert import redact_all
 
 __all__ = ['Journal']
@@ -63,7 +64,7 @@ class Journal:
             # so there is no window where it exists world-readable.
             if not self.path.exists():
                 self.path.touch(mode=0o600)
-            elif self.path.stat().st_mode & 0o077:
+            elif shared_mode(self.path) is not None:
                 self.path.chmod(0o600)
         self._conn = sqlite3.connect(
             str(self.path) if self.path else ':memory:',

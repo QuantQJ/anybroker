@@ -644,6 +644,7 @@ def test_the_cdp_key_file_is_read_by_its_own_field_names(tmp_path):
     assert keys == ('organizations/o/apiKeys/k', 'P')
 
 
+@pytest.mark.skipif(os.name == 'nt', reason='Windows has no POSIX mode bits')
 def test_a_key_file_others_can_read_is_refused(tmp_path):
     path = tmp_path / 'cdp_api_key.json'
     path.write_text(json.dumps({'name': 'n', 'privateKey': 'p'}))
