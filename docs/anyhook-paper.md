@@ -48,7 +48,12 @@ anyhook journal --config "$HOME/.config/anybroker/paper-bridge.json" --limit 5
 
 Expect a `dry_run` outcome in the journal. A receipt saying an alert was accepted
 for routing is not proof of broker acceptance or a fill. Stop the listener with Ctrl-C.
-These commands use macOS/Linux shell syntax. Windows execution remains unverified.
+These commands use macOS/Linux shell syntax. On Windows, `anyhook` currently refuses
+every `--config` file because the POSIX permission check sees mode `666`, so the
+commands above exit with code 2. The `ANYHOOK_*` environment variables described in
+the [API reference](api-reference.md#tradingview-webhooks) avoid the file check and
+were verified with `anyhook journal` on Windows; note that not every configuration key
+has an environment-variable equivalent (`allow_ips` does not, for example).
 
 ## 2. Read a real paper account before enabling submission
 

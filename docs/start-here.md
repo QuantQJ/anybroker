@@ -80,8 +80,11 @@ check the broker's final state. See the [recovery details](api-reference.md).
   .\.venv\Scripts\python.exe examples/offline_strategy.py
   ```
 
-  Use that same Python path in later commands. No execution-policy change is needed.
-  These Windows instructions have not been executed in this review.
+  Use that same Python path in later commands, and
+  `.\.venv\Scripts\python.exe -m anybroker check ...` in place of `anybroker check ...`.
+  No execution-policy change is needed. These commands were run on Windows 11 with
+  Windows PowerShell 5.1 and Python 3.12.10 while the `Restricted` policy blocked
+  script execution.
 - **Import fails:** use the same Python for installation and execution. On macOS/Linux,
   `.venv/bin/python -m pip install -e .` and `.venv/bin/python examples/demo.py preview`
   avoid relying on shell activation.
