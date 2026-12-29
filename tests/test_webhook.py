@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import pathlib
 import socket
 import sys
@@ -224,6 +225,7 @@ def test_the_url_path_carries_the_secret():
     assert config().url_path == '/alert/' + SECRET
 
 
+@pytest.mark.skipif(os.name == 'nt', reason='Windows has no POSIX mode bits')
 def test_a_world_readable_config_is_refused(tmp_path):
     path = tmp_path / 'bridge.json'
     path.write_text(json.dumps({'secret': SECRET, 'venue': 'x', 'env': 'paper'}))
@@ -785,12 +787,14 @@ def test_the_journal_never_holds_the_secret_end_to_end():
         server.server_close()
 
 
+@pytest.mark.skipif(os.name == 'nt', reason='Windows has no POSIX mode bits')
 def test_the_journal_file_is_private(tmp_path):
     path = tmp_path / 'j.sqlite'
     Journal(path).close()
     assert path.stat().st_mode & 0o077 == 0, 'the journal is readable by others'
 
 
+@pytest.mark.skipif(os.name == 'nt', reason='Windows has no POSIX mode bits')
 def test_an_existing_loose_journal_is_tightened(tmp_path):
     path = tmp_path / 'j.sqlite'
     path.touch(mode=0o644)

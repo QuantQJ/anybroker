@@ -332,6 +332,7 @@ def test_a_named_file_is_read(tmp_path, monkeypatch):
     assert v._resolve_keys() == ('fk', 'fs')
 
 
+@pytest.mark.skipif(os.name == 'nt', reason='Windows has no POSIX mode bits')
 def test_a_world_readable_file_is_refused(tmp_path):
     path = tmp_path / 'k.json'
     path.write_text(json.dumps({'APCA_API_KEY_ID': 'a', 'APCA_API_SECRET_KEY': 'b'}))

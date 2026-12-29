@@ -43,6 +43,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from .._files import shared_mode
 from ..enums import OrderType, Side, TimeInForce
 from ..errors import (
     INSTALL_HINT,
@@ -195,8 +196,8 @@ class CoinbaseVenue(Venue):
             path = pathlib.Path(self._credential_path).expanduser()
             if not path.exists():
                 raise ConfigError('no credential file at %s' % path, venue=self.name)
-            mode = path.stat().st_mode & 0o777
-            if mode & 0o077:
+            mode = shared_mode(path)
+            if mode is not None:
                 raise ConfigError(
                     '%s is readable by others (mode %o); run: chmod 600 %s'
                     % (path, mode, path),
